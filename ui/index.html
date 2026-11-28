@@ -20,7 +20,6 @@
     --green-tx: #166534;
     --red-bg: #FEE2E2;
     --red-tx: #991B1B;
-    --amber-card: #FBA83C;
     --amber-bg: #FEF3C7;
     --amber-tx: #92400E;
   }
@@ -34,8 +33,6 @@
     display: flex;
     user-select: none;
   }
-
-  /* ===== Left Dark Slate Sidebar ===== */
   .sidebar {
     width: 215px;
     background: var(--sidebar);
@@ -45,442 +42,126 @@
     padding: 20px 14px;
     flex-shrink: 0;
   }
-  .brand {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    margin-bottom: 28px;
-    gap: 10px;
-  }
-  .brand-logo-wrap {
-    background: #FFFFFF;
-    padding: 8px 12px;
-    border-radius: 12px;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-  }
-  .brand-logo-wrap img {
-    height: 44px;
-    width: auto;
-    object-fit: contain;
-  }
-  .brand-name {
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    color: #FFFFFF;
-  }
+  .brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 28px; gap: 10px; }
+  .brand-logo-wrap { background: #FFFFFF; padding: 8px 12px; border-radius: 12px; width: 100%; display: flex; justify-content: center; }
+  .brand-logo-wrap img { height: 44px; width: auto; object-fit: contain; }
+  .brand-name { font-size: 16px; font-weight: 700; color: #FFFFFF; }
   .nav-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
   .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    color: #CBD5E1;
-    font-size: 13.5px;
-    font-weight: 500;
-    cursor: pointer;
-    border: none;
-    background: transparent;
-    width: 100%;
-    text-align: left;
-    transition: all 0.15s ease;
-    position: relative;
+    display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 10px;
+    color: #CBD5E1; font-size: 13.5px; font-weight: 500; cursor: pointer; border: none;
+    background: transparent; width: 100%; text-align: left; transition: all 0.15s ease; position: relative;
   }
   .nav-item:hover { background: var(--sidebar-hover); color: #FFFFFF; }
-  .nav-item.active {
-    background: var(--sidebar-active);
-    color: #FFFFFF;
-    font-weight: 600;
-  }
-  .nav-item.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3.5px;
-    border-radius: 0 4px 4px 0;
-    background: #EF4444;
-  }
+  .nav-item.active { background: var(--sidebar-active); color: #FFFFFF; font-weight: 600; }
+  .nav-item.active::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3.5px; border-radius: 0 4px 4px 0; background: #EF4444; }
   .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9; }
   .sidebar-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
 
-  /* ===== Main Workspace ===== */
-  .main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  /* Top Bar */
-  .topbar {
-    background: #FFFFFF;
-    border-bottom: 1px solid var(--border);
-    padding: 12px 22px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { background: #FFFFFF; border-bottom: 1px solid var(--border); padding: 12px 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .page-title { font-size: 21px; font-weight: 700; color: var(--text); margin-right: 8px; }
   .sel-group { display: flex; flex-direction: column; gap: 2px; }
   .sel-group label { font-size: 11px; font-weight: 600; color: var(--muted); padding-left: 4px; }
   .pill-select {
-    appearance: none;
-    background: #F8FAFC;
-    border: 1px solid #CBD5E1;
-    border-radius: 999px;
-    padding: 6px 28px 6px 13px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text);
-    cursor: pointer;
-    outline: none;
-    min-width: 118px;
+    appearance: none; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 999px;
+    padding: 6px 28px 6px 13px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; outline: none; min-width: 118px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
+    background-repeat: no-repeat; background-position: right 10px center;
   }
   .pill-select:focus { border-color: var(--crimson); }
   .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
   .fb-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-    background: var(--green-bg);
-    color: var(--green-tx);
-    cursor: pointer;
-    border: none;
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; background: var(--green-bg); color: var(--green-tx); cursor: pointer; border: none;
   }
   .fb-badge.offline { background: var(--amber-bg); color: var(--amber-tx); }
   .fb-dot { width: 8px; height: 8px; border-radius: 50%; background: #16A34A; }
   .fb-badge.offline .fb-dot { background: #D97706; }
-  .btn-outline-pill {
-    padding: 7px 15px;
-    border-radius: 999px;
-    border: 1.5px solid #1E293B;
-    background: #FFFFFF;
-    color: #0F172A;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
+  .btn-outline-pill { padding: 7px 15px; border-radius: 999px; border: 1.5px solid #1E293B; background: #FFFFFF; color: #0F172A; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
   .btn-outline-pill:hover { background: #1E293B; color: #FFFFFF; }
 
-  /* Content Split */
-  .view-body {
-    flex: 1;
-    padding: 16px 20px;
-    overflow: hidden;
-    display: flex;
-    gap: 16px;
-  }
-  .left-col {
-    flex: 1.65;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    min-width: 0;
-  }
-  .right-col {
-    flex: 1;
-    min-width: 310px;
-    max-width: 400px;
-    background: var(--card);
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    box-shadow: 0 2px 10px rgba(15,23,42,0.05);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
+  .view-body { flex: 1; padding: 16px 20px; overflow: hidden; display: flex; gap: 16px; }
+  .left-col { flex: 1.65; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .right-col { flex: 1; min-width: 310px; max-width: 400px; background: var(--card); border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(15,23,42,0.05); display: flex; flex-direction: column; overflow: hidden; }
 
-  /* 4 KPI Cards */
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-  }
-  .kpi-card {
-    background: var(--card);
-    border-radius: 14px;
-    padding: 13px 15px;
-    border: 1px solid var(--border);
-    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .kpi-card.amber {
-    background: linear-gradient(135deg, #FBBF49, #F59E0B);
-    border-color: #F59E0B;
-    color: #1E293B;
-  }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .kpi-card { background: var(--card); border-radius: 14px; padding: 13px 15px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15,23,42,0.04); display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .kpi-card.amber { background: linear-gradient(135deg, #FBBF49, #F59E0B); border-color: #F59E0B; color: #1E293B; }
   .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
   .kpi-card.amber .kpi-label { color: #451A03; }
   .kpi-val-row { display: flex; align-items: center; justify-content: space-between; }
   .kpi-val { font-size: 25px; font-weight: 800; letter-spacing: -0.5px; }
 
-  /* Progress Banner */
-  .prog-bar-wrap {
-    display: none;
-    background: #FFFFFF;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 14px;
-    align-items: center;
-    gap: 12px;
-  }
+  .prog-bar-wrap { display: none; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; align-items: center; gap: 12px; }
   .prog-bar-wrap.show { display: flex; }
   .prog-track { flex: 1; height: 8px; background: #E2E8F0; border-radius: 99px; overflow: hidden; }
   .prog-fill { height: 100%; background: var(--crimson); width: 0%; transition: width 0.2s; }
   .prog-text { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; }
 
-  /* Table Card */
-  .table-card {
-    flex: 1;
-    background: var(--card);
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    box-shadow: 0 2px 10px rgba(15,23,42,0.05);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .table-head {
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--border);
-    gap: 10px;
-  }
+  .table-card { flex: 1; background: var(--card); border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(15,23,42,0.05); display: flex; flex-direction: column; overflow: hidden; }
+  .table-head { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 10px; }
   .table-head h3 { font-size: 15px; font-weight: 700; }
   .search-input {
-    border: 1px solid #CBD5E1;
-    border-radius: 10px;
-    padding: 6px 12px 6px 32px;
-    font-size: 13px;
-    width: 210px;
-    outline: none;
+    border: 1px solid #CBD5E1; border-radius: 10px; padding: 6px 12px 6px 32px; font-size: 13px; width: 210px; outline: none;
     background: #F8FAFC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E") no-repeat 10px center;
   }
   .search-input:focus { border-color: var(--crimson); background-color: #FFFFFF; }
   .table-scroll { flex: 1; overflow-y: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  thead th {
-    position: sticky;
-    top: 0;
-    background: #F8FAFC;
-    color: #334155;
-    font-weight: 700;
-    text-align: left;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border);
-    z-index: 2;
-  }
-  tbody tr {
-    border-bottom: 1px solid #F1F5F9;
-    cursor: pointer;
-    transition: background 0.1s;
-  }
+  thead th { position: sticky; top: 0; background: #F8FAFC; color: #334155; font-weight: 700; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); z-index: 2; }
+  tbody tr { border-bottom: 1px solid #F1F5F9; cursor: pointer; transition: background 0.1s; }
   tbody tr:hover { background: #F8FAFC; }
   tbody tr.selected-row { background: #FEF2F2; }
   tbody td { padding: 9px 12px; vertical-align: middle; }
   .chk { width: 16px; height: 16px; accent-color: var(--crimson); cursor: pointer; }
-  .score-pill {
-    display: inline-block;
-    padding: 3px 11px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 12px;
-    color: #FFFFFF;
-    background: #15803D;
-  }
+  .score-pill { display: inline-block; padding: 3px 11px; border-radius: 999px; font-weight: 700; font-size: 12px; color: #FFFFFF; background: #15803D; }
   .score-pill.low { background: #B91C1C; }
   .score-pill.none { background: #64748B; }
-  .status-pill {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-weight: 600;
-    font-size: 11.5px;
-    background: var(--green-bg);
-    color: var(--green-tx);
-  }
+  .status-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 11.5px; background: var(--green-bg); color: var(--green-tx); }
   .status-pill.pending { background: var(--amber-bg); color: var(--amber-tx); }
   .status-pill.error { background: var(--red-bg); color: var(--red-tx); }
-  .icon-btn {
-    border: none;
-    background: transparent;
-    color: #64748B;
-    cursor: pointer;
-    padding: 4px 6px;
-    border-radius: 6px;
-    font-size: 14px;
-  }
+  .icon-btn { border: none; background: transparent; color: #64748B; cursor: pointer; padding: 4px 6px; border-radius: 6px; font-size: 14px; }
   .icon-btn:hover { background: #F1F5F9; color: var(--crimson); }
 
-  /* Bottom Action Bar inside Table Card */
-  .table-actions {
-    padding: 11px 14px;
-    border-top: 1px solid var(--border);
-    background: #FFFFFF;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }
-  .btn-primary {
-    background: var(--crimson);
-    color: #FFFFFF;
-    border: none;
-    border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
+  .table-actions { padding: 11px 14px; border-top: 1px solid var(--border); background: #FFFFFF; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn-primary { background: var(--crimson); color: #FFFFFF; border: none; border-radius: 999px; padding: 8px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
   .btn-primary:hover { background: var(--crimson-hover); }
-  .btn-sec {
-    background: #FFFFFF;
-    color: #0F172A;
-    border: 1.5px solid #CBD5E1;
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
+  .btn-sec { background: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
   .btn-sec:hover { border-color: #1E293B; background: #F8FAFC; }
 
-  /* Right Preview Panel */
-  .preview-head {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
+  .preview-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .preview-head h3 { font-size: 15px; font-weight: 700; }
   .zoom-box { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .zoom-box input { width: 85px; accent-color: var(--crimson); cursor: pointer; }
-  .preview-canvas {
-    flex: 1;
-    overflow: auto;
-    background: #F8FAFC;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 12px;
-  }
-  .preview-canvas img {
-    width: 100%;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-    transform-origin: top center;
-    transition: width 0.12s ease;
-  }
-  .preview-empty {
-    margin: auto;
-    text-align: center;
-    color: var(--muted);
-    font-size: 13px;
-    padding: 24px;
-    line-height: 1.6;
-  }
-  .quick-edit {
-    padding: 12px 15px;
-    border-top: 1px solid var(--border);
-    background: #FFFFFF;
-  }
+  .preview-canvas { flex: 1; overflow: auto; background: #F8FAFC; display: flex; align-items: flex-start; justify-content: center; padding: 12px; }
+  .preview-canvas img { width: 100%; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); transition: width 0.12s ease; }
+  .preview-empty { margin: auto; text-align: center; color: var(--muted); font-size: 13px; padding: 24px; line-height: 1.6; }
+  .quick-edit { padding: 12px 15px; border-top: 1px solid var(--border); background: #FFFFFF; }
   .quick-edit-title { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .quick-edit-row { display: flex; align-items: center; gap: 7px; }
-  .qe-input {
-    border: 1px solid #CBD5E1;
-    border-radius: 8px;
-    padding: 6px 9px;
-    font-size: 13px;
-    font-weight: 600;
-    width: 96px;
-    outline: none;
-  }
+  .qe-input { border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px 9px; font-size: 13px; font-weight: 600; width: 96px; outline: none; }
   .qe-input.sm { width: 46px; text-align: center; }
-  .btn-dark {
-    margin-left: auto;
-    background: #1E293B;
-    color: #FFFFFF;
-    border: none;
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .btn-dark:hover { background: #0F172A; }
+  .btn-dark { margin-left: auto; background: #1E293B; color: #FFFFFF; border: none; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 
-  /* Secondary Views (Exam Setup / Sheet Sync / Settings) */
-  .panel-view {
-    display: none;
-    flex: 1;
-    padding: 20px 24px;
-    overflow-y: auto;
-  }
+  .panel-view { display: none; flex: 1; padding: 20px 24px; overflow-y: auto; }
   .panel-view.active { display: block; }
   .view-body.hidden { display: none; }
-  .card-box {
-    background: #FFFFFF;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 20px;
-    max-width: 720px;
-    box-shadow: 0 2px 10px rgba(15,23,42,0.04);
-    margin-bottom: 16px;
-  }
+  .card-box { background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-width: 740px; box-shadow: 0 2px 10px rgba(15,23,42,0.04); margin-bottom: 16px; }
   .card-box h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .field { display: flex; flex-direction: column; gap: 5px; }
   .field.full { grid-column: 1 / -1; }
   .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
-  .field input {
-    border: 1px solid #CBD5E1;
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 13.5px;
-    outline: none;
-  }
+  .field input { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; outline: none; }
   .field input:focus { border-color: var(--crimson); }
+  .diag-box { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; background: #F8FAFC; border: 1px solid var(--border); color: #334155; display: none; }
+  .diag-box.show { display: block; }
 
-  /* Toast */
   #toast {
-    position: fixed;
-    bottom: 18px;
-    right: 18px;
-    background: #0F172A;
-    color: #FFFFFF;
-    padding: 10px 18px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 600;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.22);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-    z-index: 100;
+    position: fixed; bottom: 18px; right: 18px; background: #0F172A; color: #FFFFFF;
+    padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; max-width: 460px;
   }
   #toast.show { opacity: 1; }
   #toast.err { background: var(--crimson); }
@@ -488,12 +169,9 @@
 </head>
 <body>
 
-<!-- Left Sidebar -->
 <aside class="sidebar">
   <div class="brand">
-    <div class="brand-logo-wrap">
-      <img src="/assets/logo.jpeg" alt="ব্যবধান শিক্ষালয়">
-    </div>
+    <div class="brand-logo-wrap"><img src="/assets/logo.jpeg" alt="ব্যবধান শিক্ষালয়"></div>
     <div class="brand-name">Byabodhan OMR</div>
   </div>
   <nav class="nav-list">
@@ -518,9 +196,7 @@
   </div>
 </aside>
 
-<!-- Main Workspace -->
 <div class="main">
-  <!-- Top Bar -->
   <header class="topbar">
     <div class="page-title">Batch Scanner</div>
     <div class="sel-group">
@@ -533,20 +209,18 @@
     </div>
     <div class="sel-group">
       <label>Subject / Exam</label>
-      <select id="selExam" class="pill-select" style="min-width:155px"></select>
+      <select id="selExam" class="pill-select" style="min-width:165px"></select>
     </div>
     <div class="topbar-right">
-      <button id="btnFbStatus" class="fb-badge offline" title="Click to refresh from Firebase">
+      <button id="btnFbStatus" class="fb-badge offline" title="Firebase থেকে রিফ্রেশ করতে ক্লিক করুন">
         <span class="fb-dot"></span> <span id="fbText">Connecting...</span>
       </button>
       <button id="btnOfflineJson" class="btn-outline-pill">Offline JSON</button>
     </div>
   </header>
 
-  <!-- VIEW 1: BATCH SCANNER (Main Modern Dashboard) -->
   <div id="viewScan" class="view-body">
     <div class="left-col">
-      <!-- 4 KPI Cards -->
       <div class="kpi-row">
         <div class="kpi-card">
           <div class="kpi-label">Total Scanned</div>
@@ -566,14 +240,12 @@
         </div>
       </div>
 
-      <!-- Live Progress Banner -->
       <div id="progWrap" class="prog-bar-wrap">
         <span id="progText" class="prog-text">স্ক্যান হচ্ছে...</span>
         <div class="prog-track"><div id="progFill" class="prog-fill"></div></div>
         <button id="btnStopScan" class="btn-sec" style="padding:4px 12px;font-size:11.5px">Stop</button>
       </div>
 
-      <!-- Scanned Sheets Table -->
       <div class="table-card">
         <div class="table-head">
           <h3>Scanned Sheets</h3>
@@ -588,7 +260,7 @@
                 <th>Set</th>
                 <th>Score</th>
                 <th>Status</th>
-                <th style="width:74px">Actions</th>
+                <th style="width:62px">Actions</th>
               </tr>
             </thead>
             <tbody id="tbody"></tbody>
@@ -605,7 +277,6 @@
       </div>
     </div>
 
-    <!-- Right Sheet Preview Panel -->
     <div class="right-col">
       <div class="preview-head">
         <h3>Sheet Preview</h3>
@@ -662,6 +333,7 @@
         <button id="btnApplyMarks" class="btn-primary">নম্বর সেটিংস সংরক্ষণ</button>
         <button id="btnLoadJson2" class="btn-sec">অফলাইন JSON ফাইল লোড করুন</button>
       </div>
+      <div id="fbDiagBox" class="diag-box"></div>
     </div>
   </div>
 
@@ -687,21 +359,23 @@
         <input id="chkAutoSync" type="checkbox" class="chk" checked>
         স্ক্যান শেষে স্বয়ংক্রিয়ভাবে Google Sheet-এ ব্যাচ সিঙ্ক করুন
       </label>
-      <div style="margin-top:16px;display:flex;gap:10px">
+      <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px">
         <button id="btnSaveSync" class="btn-primary">সেটিংস সেভ করুন</button>
+        <button id="btnTestGas" class="btn-sec">সংযোগ যাচাই (Test URL)</button>
         <button id="btnSyncNow2" class="btn-sec">এখনই সব পেন্ডিং সিঙ্ক করুন</button>
       </div>
+      <div id="syncDiagBox" class="diag-box"></div>
     </div>
   </div>
 
   <!-- VIEW 4: SETTINGS -->
   <div id="viewSettings" class="panel-view">
     <div class="card-box">
-      <h2>Byabodhan OMR Scanner v2.0 (Windows)</h2>
+      <h2>Byabodhan OMR Scanner v2.1 (Windows)</h2>
       <p style="font-size:13.5px;color:#475569;line-height:1.7">
         ব্যবধান শিক্ষালয়ের জন্য তৈরি ১০০% অফলাইন OpenCV + PyMuPDF ব্যাচ OMR স্ক্যানার।<br>
         • ৫০০+ খাতা বা বড় PDF মেমোরি-সেফ স্ট্রিমিং মোডে ক্র্যাশ ছাড়াই প্রসেস হয়।<br>
-        • প্রতিটি ক্লাসের জন্য Google Sheet-এ আলাদা ট্যাবে ফাস্ট ব্যাচ সিঙ্ক।<br>
+        • প্রতিটি ক্লাসের জন্য Google Sheet-এ আলাদা ট্যাবে ফাস্ট ব্যাচ সিঙ্ক (পুরোনো ও নতুন Code.gs দুটোতেই কাজ করে)।<br>
         • সিলেক্ট করা বা সব খাতার মার্কড PDF প্রিভিউ ও ডাউনলোড সুবিধা।
       </p>
       <div style="margin-top:16px;display:flex;gap:10px">
@@ -715,7 +389,7 @@
 
 <script>
 const $ = s => document.querySelector(s);
-let state = { classes: [], exam_types: [], exams: [], results: [], selectedIdx: -1 };
+let state = { classes: [], exam_types: [], exams: [], filteredExams: [], results: [], selectedIdx: -1 };
 let checkedSet = new Set();
 
 function toast(msg, isErr = false) {
@@ -723,10 +397,9 @@ function toast(msg, isErr = false) {
   t.textContent = msg;
   t.className = isErr ? 'show err' : 'show';
   clearTimeout(toast._id);
-  toast._id = setTimeout(() => t.className = '', 3200);
+  toast._id = setTimeout(() => t.className = '', 4200);
 }
 
-// Sidebar Navigation
 document.querySelectorAll('.nav-item').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
@@ -747,6 +420,8 @@ async function initApp() {
   const data = await window.pywebview.api.get_initial_state();
   $('#inpGasUrl').value = data.settings.gas_url || '';
   $('#chkAutoSync').checked = !!data.settings.auto_sync;
+  if (data.settings.sheet_tab) $('#inpSheetTab').value = data.settings.sheet_tab;
+  if (data.settings.sheet_col) $('#inpSheetCol').value = data.settings.sheet_col;
   applyBundle(data.bundle);
   refreshFirebase();
 }
@@ -756,28 +431,38 @@ function applyBundle(bundle) {
   state.exam_types = bundle.exam_types || [];
   state.exams = bundle.exams || [];
 
-  $('#selClass').innerHTML = state.classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-  $('#selType').innerHTML = state.exam_types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  $('#selClass').innerHTML = `<option value="">সব শ্রেণি</option>` + state.classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  $('#selType').innerHTML = `<option value="">সব ধরন</option>` + state.exam_types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
 
   const badge = $('#btnFbStatus');
+  const diag = $('#fbDiagBox');
   if (bundle.source === 'online') {
     badge.className = 'fb-badge';
-    $('#fbText').textContent = 'Firebase Connected';
+    $('#fbText').textContent = `Firebase (${state.exams.length})`;
+    diag.classList.remove('show');
   } else if (bundle.source === 'cache') {
     badge.className = 'fb-badge offline';
-    $('#fbText').textContent = 'Offline Cache';
+    $('#fbText').textContent = `Cache (${state.exams.length})`;
+    if (bundle.error) { diag.textContent = 'Firebase ত্রুটি: ' + bundle.error; diag.classList.add('show'); }
   } else {
     badge.className = 'fb-badge offline';
     $('#fbText').textContent = 'Offline Mode';
+    if (bundle.error) {
+      diag.textContent = 'Firebase সংযোগ ত্রুটি: ' + bundle.error;
+      diag.classList.add('show');
+    }
   }
   onFilterChange();
 }
 
 function onFilterChange() {
-  const cls = $('#selClass').value;
-  const typ = $('#selType').value;
+  const cls = ($('#selClass').value || '').trim();
+  const typ = ($('#selType').value || '').trim();
   if (cls) $('#inpSheetTab').value = cls;
-  const list = state.exams.filter(e => (!cls || e.className === cls) && (!typ || e.examType === typ));
+  const list = state.exams.filter(e =>
+    (!cls || (e.className || '').trim() === cls) &&
+    (!typ || (e.examType || '').trim() === typ)
+  );
   state.filteredExams = list;
   if (!list.length) {
     $('#selExam').innerHTML = `<option value="">কোনো পরীক্ষা নেই</option>`;
@@ -795,7 +480,8 @@ async function onExamSelect() {
   $('#inpPos').value = ex.positiveMark;
   $('#inpNeg').value = ex.negativeMark;
   $('#inpSetsInfo').value = Object.keys(ex.answerKeys || {}).join(', ') || 'নেই';
-  $('#inpSheetCol').value = ex.subject || `${ex.examType} - ${ex.title}`;
+  if (ex.className) $('#inpSheetTab').value = ex.className;
+  $('#inpSheetCol').value = ex.subject || `${ex.examType} - ${ex.title}`.replace(/^ - | - $/g, '');
   await window.pywebview.api.set_active_exam(ex);
 }
 
@@ -807,7 +493,8 @@ async function refreshFirebase() {
   $('#fbText').textContent = 'Syncing...';
   const bundle = await window.pywebview.api.refresh_firebase();
   applyBundle(bundle);
-  if (bundle.source === 'online') toast('Firebase উত্তরমালা আপডেট হয়েছে');
+  if (bundle.source === 'online') toast(`Firebase সংযুক্ত — ${bundle.exams.length}টি পরীক্ষা লোড হয়েছে`);
+  else if (bundle.error) toast('Firebase সংযোগ ব্যর্থ: ' + bundle.error, true);
 }
 $('#btnFbStatus').addEventListener('click', refreshFirebase);
 
@@ -841,7 +528,16 @@ async function pushSyncSettings() {
 $('#btnApplyMarks').addEventListener('click', async () => { await pushSyncSettings(); toast('নম্বর সেটিংস সংরক্ষিত হয়েছে'); });
 $('#btnSaveSync').addEventListener('click', async () => { await pushSyncSettings(); toast('Google Sheet সেটিংস সেভ হয়েছে'); });
 
-// Scanning Actions
+$('#btnTestGas').addEventListener('click', async () => {
+  await pushSyncSettings();
+  const box = $('#syncDiagBox');
+  box.textContent = 'Google Apps Script সংযোগ যাচাই হচ্ছে...';
+  box.classList.add('show');
+  const res = await window.pywebview.api.test_gas_connection();
+  box.textContent = (res.ok ? '✔ ' : '✘ ') + res.message;
+  toast(res.message, !res.ok);
+});
+
 $('#btnScanFiles').addEventListener('click', async () => {
   await pushSyncSettings();
   const r = await window.pywebview.api.start_scan_files();
@@ -854,17 +550,13 @@ $('#btnScanFolder').addEventListener('click', async () => {
 });
 $('#btnStopScan').addEventListener('click', () => window.pywebview.api.stop_scan());
 
-// Callbacks pushed from Python worker thread
 window.onScanProgress = (done, total, label) => {
-  const wrap = $('#progWrap');
-  wrap.classList.add('show');
+  $('#progWrap').classList.add('show');
   $('#progText').textContent = `${done}/${total} — ${label}`;
   $('#progFill').style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
 };
-window.onScanDone = (msg) => {
-  $('#progWrap').classList.remove('show');
-  toast(msg);
-};
+window.onScanDone = (msg) => { $('#progWrap').classList.remove('show'); toast(msg); };
+window.onSyncNotice = (msg, isErr) => { toast(msg, !!isErr); };
 window.onResultAdded = (idx, r) => {
   state.results[idx] = r;
   checkedSet.add(idx);
@@ -908,20 +600,18 @@ function renderTable() {
     const ratio = (r.scored && r.max_marks > 0) ? (r.total_marks / r.max_marks) : 0;
     const scoreCls = !r.scored ? 'none' : ratio >= 0.4 ? '' : 'low';
 
-    let stCls = 'pending', stTxt = 'Pending';
-    if (r.sync === 'synced') { stCls = ''; stTxt = r.student_name ? `Synced` : 'Synced'; }
+    let stCls = 'pending', stTxt = 'Pending', stSub = '';
+    if (r.sync === 'synced') { stCls = ''; stTxt = 'Synced'; stSub = r.student_name || ''; }
     else if (r.sync === 'not_found') { stCls = 'pending'; stTxt = 'Roll Not Found'; }
-    else if (r.sync === 'error') { stCls = 'error'; stTxt = 'Error'; }
+    else if (r.sync === 'error') { stCls = 'error'; stTxt = 'Error'; stSub = (r.sync_message || '').slice(0, 32); }
 
     html += `<tr class="${selCls}" data-idx="${idx}">
       <td><input type="checkbox" class="chk row-chk" data-idx="${idx}" ${checked}></td>
       <td><b>Roll: ${esc(r.roll || '------')}</b><div style="font-size:11px;color:#64748B">${esc(r.file)}${r.page > 1 ? ' · p' + r.page : ''}</div></td>
       <td>${esc(r.set_latin || '-')} ${esc(r.set_code || '')}</td>
       <td><span class="score-pill ${scoreCls}">${scoreTxt}</span></td>
-      <td><span class="status-pill ${stCls}">${stTxt}</span></td>
-      <td>
-        <button class="icon-btn btn-del" data-idx="${idx}" title="Delete">🗑</button>
-      </td>
+      <td><span class="status-pill ${stCls}">${stTxt}</span>${stSub ? `<div style="font-size:10.5px;color:#64748B;margin-top:2px">${esc(stSub)}</div>` : ''}</td>
+      <td><button class="icon-btn btn-del" data-idx="${idx}" title="Delete">🗑</button></td>
     </tr>`;
   });
   $('#tbody').innerHTML = html || `<tr><td colspan="6" style="text-align:center;padding:34px;color:#64748B">এখনো কোনো খাতা স্ক্যান করা হয়নি। নিচের <b>Scan PDF / Images</b> বাটনে চাপুন।</td></tr>`;
@@ -958,12 +648,7 @@ $('#tbody').addEventListener('click', async e => {
   if (tr) selectRow(+tr.dataset.idx);
 });
 
-function selectRow(idx) {
-  state.selectedIdx = idx;
-  renderTable();
-  showPreview(idx);
-}
-
+function selectRow(idx) { state.selectedIdx = idx; renderTable(); showPreview(idx); }
 function showPreview(idx) {
   const r = state.results[idx];
   if (!r) return;
@@ -976,7 +661,6 @@ function showPreview(idx) {
     $('#previewCanvas').innerHTML = `<div class="preview-empty">এই খাতার প্রিভিউ পাওয়া যায়নি।</div>`;
   }
 }
-
 $('#zoomSlider').addEventListener('input', () => {
   const img = $('#prevImg');
   if (img) img.style.width = $('#zoomSlider').value + '%';

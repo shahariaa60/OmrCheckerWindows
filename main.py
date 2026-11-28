@@ -1,6 +1,4 @@
-"""Byabodhan OMR Scanner v2.0 (Windows)
-Modern PyWebView Desktop UI + Instant Splash Screen + Local Preview Server
-+ Offline Streaming OpenCV/PyMuPDF Engine + Firebase REST + Multi-Tab Batch Sheet Sync."""
+"""Byabodhan OMR Scanner v2.1 (Windows)"""
 
 import csv
 import json
@@ -27,6 +25,7 @@ from cloud_client import (
     batch_sync_google_sheet,
     fetch_firestore_bundle,
     parse_offline_json,
+    test_apps_script_url,
 )
 from omr_engine import (
     count_total_pages,
@@ -65,7 +64,7 @@ class LocalAssetHandler(SimpleHTTPRequestHandler):
         return str(self._ui_dir / clean.lstrip("/"))
 
     def log_message(self, format, *args):
-        pass  # keep console silent
+        pass
 
 
 class OmrDesktopApi:
@@ -78,7 +77,7 @@ class OmrDesktopApi:
         self.session_dir.mkdir(parents=True, exist_ok=True)
 
         self.settings = self._load_settings()
-        self.bundle = {"classes": [], "exam_types": [], "exams": [], "source": "offline"}
+        self.bundle = {"classes": [], "exam_types": [], "exams": [], "source": "offline", "error": ""}
         self.active_exam = {
             "title": "অফলাইন পরীক্ষা",
             "totalQuestions": 50,
@@ -124,8 +123,16 @@ class OmrDesktopApi:
         self.bundle = fetch_firestore_bundle(self.cache_path)
         return self.bundle
 
+    def test_gas_connection(self) -> dict:
+        return test_apps_script_url(self.settings.get("gas_url", ""))
+
     def set_active_exam(self, exam: dict) -> dict:
         self.active_exam = dict(exam)
+        if exam.get("className"):
+            self.settings["sheet_tab"] = exam["className"]
+        col = exam.get("subject") or f"{exam.get('examType', '')} - {exam.get('title', '')}".strip(" -")
+        if col:
+            self.settings["sheet_col"] = col
         return {"ok": True}
 
     def save_settings(self, cfg: dict) -> dict:
@@ -151,6 +158,10 @@ class OmrDesktopApi:
         try:
             exam = parse_offline_json(Path(path).read_text(encoding="utf-8"))
             self.active_exam = exam
+            if exam.get("className"):
+                self.settings["sheet_tab"] = exam["className"]
+            if exam.get("subject") or exam.get("title"):
+                self.settings["sheet_col"] = exam.get("subject") or exam.get("title")
             return {"exam": exam}
         except Exception as err:
             return {"error": f"JSON সঠিক নয়: {err}"}
@@ -264,7 +275,11 @@ class OmrDesktopApi:
         gas_url = self.settings.get("gas_url", "").strip()
         cls_tab = self.settings.get("sheet_tab", "").strip()
         subj_col = self.settings.get("sheet_col", "").strip()
-        if not gas_url or not subj_col:
+        if not gas_url:
+            self._eval_js(f"window.onSyncNotice({json.dumps('Sheet Sync ট্যাবে Apps Script URL দিন')}, true)")
+            return
+        if not subj_col:
+            self._eval_js(f"window.onSyncNotice({json.dumps('Sheet Sync ট্যাবে কলামের নাম (যেমন: Bangla) দিন')}, true)")
             return
         items = [
             {"roll": self.results[i]["roll"], "marks": self.results[i]["total_marks"]}
@@ -275,6 +290,8 @@ class OmrDesktopApi:
             return
         try:
             outcomes = batch_sync_google_sheet(gas_url, cls_tab, subj_col, items)
+            synced_cnt = 0
+            nf_cnt = 0
             for i in indices:
                 if i >= len(self.results):
                     continue
@@ -284,16 +301,26 @@ class OmrDesktopApi:
                     r["sync"] = o["status"]
                     r["student_name"] = o.get("student_name", "")
                     r["sync_message"] = o.get("message", "")
+                    if o["status"] == "synced":
+                        synced_cnt += 1
+                    elif o["status"] == "not_found":
+                        nf_cnt += 1
                     self._eval_js(f"window.onResultUpdated({i}, {json.dumps(r, ensure_ascii=False)})")
             self._autosave()
+            msg = f"Sheet সিঙ্ক সম্পন্ন: {synced_cnt}টি সফল" + (f", {nf_cnt}টি রোল শিটে নেই" if nf_cnt else "")
+            self._eval_js(f"window.onSyncNotice({json.dumps(msg)}, {str(synced_cnt == 0 and nf_cnt > 0).lower()})")
         except Exception as err:
+            err_txt = str(err)
             for i in indices:
                 if i < len(self.results):
                     self.results[i]["sync"] = "error"
-                    self.results[i]["sync_message"] = str(err)[:80]
+                    self.results[i]["sync_message"] = err_txt[:80]
                     self._eval_js(f"window.onResultUpdated({i}, {json.dumps(self.results[i], ensure_ascii=False)})")
+            self._eval_js(f"window.onSyncNotice({json.dumps('Sheet সিঙ্ক ত্রুটি: ' + err_txt[:110])}, true)")
 
     def sync_all_pending(self) -> dict:
+        if not self.settings.get("gas_url", "").strip():
+            return {"error": "Sheet Sync ট্যাবে Apps Script URL দিন"}
         if not self.settings.get("sheet_col", "").strip():
             return {"error": "Sheet Sync ট্যাবে কলামের নাম (যেমন: Bangla) দিন"}
         pending = [
@@ -301,9 +328,9 @@ class OmrDesktopApi:
             if r.get("scored") and r.get("total_marks") is not None and r.get("sync") != "synced" and str(r.get("roll", "")).isdigit()
         ]
         if not pending:
-            return {"message": "সিঙ্ক করার মতো কোনো পেন্ডিং খাতা নেই"}
+            return {"message": "সিঙ্ক করার মতো কোনো পেন্ডিং খাতা নেই (রোল ৬ ডিজিট ও স্কোর থাকতে হবে)"}
         threading.Thread(target=lambda: self._sync_indices(pending), daemon=True).start()
-        return {"message": f"{len(pending)}টি খাতা Google Sheet-এ ব্যাচ সিঙ্ক হচ্ছে..."}
+        return {"message": f"{len(pending)}টি খাতা Google Sheet-এ সিঙ্ক হচ্ছে..."}
 
     def resync_single(self, idx: int, new_roll: str) -> dict:
         if idx < 0 or idx >= len(self.results):
