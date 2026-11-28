@@ -6,42 +6,18 @@
 <title>Byabodhan OMR — OMR Exam Scanner</title>
 <style>
   :root {
-    --sidebar: #1E293B;
-    --sidebar-hover: #293548;
-    --sidebar-active: #334155;
-    --crimson: #B91C1C;
-    --crimson-hover: #991B1B;
-    --bg: #EEF1F6;
-    --card: #FFFFFF;
-    --border: #E2E8F0;
-    --text: #0F172A;
-    --muted: #64748B;
-    --green-bg: #DCFCE7;
-    --green-tx: #166534;
-    --red-bg: #FEE2E2;
-    --red-tx: #991B1B;
-    --amber-bg: #FEF3C7;
-    --amber-tx: #92400E;
+    --sidebar: #1E293B; --sidebar-hover: #293548; --sidebar-active: #334155;
+    --crimson: #B91C1C; --crimson-hover: #991B1B; --bg: #EEF1F6; --card: #FFFFFF;
+    --border: #E2E8F0; --text: #0F172A; --muted: #64748B;
+    --green-bg: #DCFCE7; --green-tx: #166534; --red-bg: #FEE2E2; --red-tx: #991B1B;
+    --amber-bg: #FEF3C7; --amber-tx: #92400E;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: "Segoe UI", "Nirmala UI", system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    user-select: none;
+    font-family: "Segoe UI", "Nirmala UI", -apple-system, system-ui, sans-serif;
+    background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; user-select: none;
   }
-  .sidebar {
-    width: 215px;
-    background: var(--sidebar);
-    color: #F8FAFC;
-    display: flex;
-    flex-direction: column;
-    padding: 20px 14px;
-    flex-shrink: 0;
-  }
+  .sidebar { width: 215px; background: var(--sidebar); color: #F8FAFC; display: flex; flex-direction: column; padding: 20px 14px; flex-shrink: 0; }
   .brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 28px; gap: 10px; }
   .brand-logo-wrap { background: #FFFFFF; padding: 8px 12px; border-radius: 12px; width: 100%; display: flex; justify-content: center; }
   .brand-logo-wrap img { height: 44px; width: auto; object-fit: contain; }
@@ -78,7 +54,7 @@
   .fb-badge.offline { background: var(--amber-bg); color: var(--amber-tx); }
   .fb-dot { width: 8px; height: 8px; border-radius: 50%; background: #16A34A; }
   .fb-badge.offline .fb-dot { background: #D97706; }
-  .btn-outline-pill { padding: 7px 15px; border-radius: 999px; border: 1.5px solid #1E293B; background: #FFFFFF; color: #0F172A; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .btn-outline-pill { padding: 7px 15px; border-radius: 999px; border: 1.5px solid #1E293B; background: #FFFFFF; color: #0F172A; font-size: 12.5px; font-weight: 600; cursor: pointer; }
   .btn-outline-pill:hover { background: #1E293B; color: #FFFFFF; }
 
   .view-body { flex: 1; padding: 16px 20px; overflow: hidden; display: flex; gap: 16px; }
@@ -110,7 +86,7 @@
   .table-scroll { flex: 1; overflow-y: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   thead th { position: sticky; top: 0; background: #F8FAFC; color: #334155; font-weight: 700; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); z-index: 2; }
-  tbody tr { border-bottom: 1px solid #F1F5F9; cursor: pointer; transition: background 0.1s; }
+  tbody tr { border-bottom: 1px solid #F1F5F9; cursor: pointer; }
   tbody tr:hover { background: #F8FAFC; }
   tbody tr.selected-row { background: #FEF2F2; }
   tbody td { padding: 9px 12px; vertical-align: middle; }
@@ -135,7 +111,7 @@
   .zoom-box { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .zoom-box input { width: 85px; accent-color: var(--crimson); cursor: pointer; }
   .preview-canvas { flex: 1; overflow: auto; background: #F8FAFC; display: flex; align-items: flex-start; justify-content: center; padding: 12px; }
-  .preview-canvas img { width: 100%; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); transition: width 0.12s ease; }
+  .preview-canvas img { width: 100%; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
   .preview-empty { margin: auto; text-align: center; color: var(--muted); font-size: 13px; padding: 24px; line-height: 1.6; }
   .quick-edit { padding: 12px 15px; border-top: 1px solid var(--border); background: #FFFFFF; }
   .quick-edit-title { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -155,19 +131,24 @@
   .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
   .field input { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; outline: none; }
   .field input:focus { border-color: var(--crimson); }
-  .diag-box { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; background: #F8FAFC; border: 1px solid var(--border); color: #334155; display: none; }
+  .diag-box { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; background: #F8FAFC; border: 1px solid var(--border); color: #334155; display: none; white-space: pre-wrap; }
   .diag-box.show { display: block; }
 
   #toast {
     position: fixed; bottom: 18px; right: 18px; background: #0F172A; color: #FFFFFF;
     padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.22); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; max-width: 460px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; max-width: 480px;
   }
   #toast.show { opacity: 1; }
   #toast.err { background: var(--crimson); }
 </style>
 </head>
 <body>
+
+<!-- Hidden Native File Pickers (100% reliable on Windows & macOS!) -->
+<input id="pickScanFiles" type="file" multiple accept="image/*,.pdf,application/pdf" hidden>
+<input id="pickScanFolder" type="file" webkitdirectory directory multiple hidden>
+<input id="pickOfflineJson" type="file" accept=".json,application/json" hidden>
 
 <aside class="sidebar">
   <div class="brand">
@@ -199,18 +180,9 @@
 <div class="main">
   <header class="topbar">
     <div class="page-title">Batch Scanner</div>
-    <div class="sel-group">
-      <label>Class</label>
-      <select id="selClass" class="pill-select"></select>
-    </div>
-    <div class="sel-group">
-      <label>Exam Type</label>
-      <select id="selType" class="pill-select"></select>
-    </div>
-    <div class="sel-group">
-      <label>Subject / Exam</label>
-      <select id="selExam" class="pill-select" style="min-width:165px"></select>
-    </div>
+    <div class="sel-group"><label>Class</label><select id="selClass" class="pill-select"></select></div>
+    <div class="sel-group"><label>Exam Type</label><select id="selType" class="pill-select"></select></div>
+    <div class="sel-group"><label>Subject / Exam</label><select id="selExam" class="pill-select" style="min-width:165px"></select></div>
     <div class="topbar-right">
       <button id="btnFbStatus" class="fb-badge offline" title="Firebase থেকে রিফ্রেশ করতে ক্লিক করুন">
         <span class="fb-dot"></span> <span id="fbText">Connecting...</span>
@@ -222,22 +194,10 @@
   <div id="viewScan" class="view-body">
     <div class="left-col">
       <div class="kpi-row">
-        <div class="kpi-card">
-          <div class="kpi-label">Total Scanned</div>
-          <div class="kpi-val-row"><span id="kpiTotal" class="kpi-val">0</span><span style="font-size:20px">📄</span></div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Synced</div>
-          <div class="kpi-val-row"><span id="kpiSynced" class="kpi-val">0</span><span style="font-size:20px">☁️</span></div>
-        </div>
-        <div class="kpi-card amber">
-          <div class="kpi-label">Needs Review</div>
-          <div class="kpi-val-row"><span id="kpiReview" class="kpi-val">0</span><span style="font-size:20px">⚠️</span></div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Avg. Score</div>
-          <div class="kpi-val-row"><span id="kpiAvg" class="kpi-val">0%</span><span style="font-size:20px">📈</span></div>
-        </div>
+        <div class="kpi-card"><div class="kpi-label">Total Scanned</div><div class="kpi-val-row"><span id="kpiTotal" class="kpi-val">0</span><span style="font-size:20px">📄</span></div></div>
+        <div class="kpi-card"><div class="kpi-label">Synced</div><div class="kpi-val-row"><span id="kpiSynced" class="kpi-val">0</span><span style="font-size:20px">☁️</span></div></div>
+        <div class="kpi-card amber"><div class="kpi-label">Needs Review</div><div class="kpi-val-row"><span id="kpiReview" class="kpi-val">0</span><span style="font-size:20px">⚠️</span></div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg. Score</div><div class="kpi-val-row"><span id="kpiAvg" class="kpi-val">0%</span><span style="font-size:20px">📈</span></div></div>
       </div>
 
       <div id="progWrap" class="prog-bar-wrap">
@@ -280,16 +240,10 @@
     <div class="right-col">
       <div class="preview-head">
         <h3>Sheet Preview</h3>
-        <div class="zoom-box">
-          <span>Zoom</span>
-          <input id="zoomSlider" type="range" min="60" max="200" value="100">
-        </div>
+        <div class="zoom-box"><span>Zoom</span><input id="zoomSlider" type="range" min="60" max="200" value="100"></div>
       </div>
       <div id="previewCanvas" class="preview-canvas">
-        <div class="preview-empty">
-          কোনো খাতা সিলেক্ট করা হয়নি।<br><br>
-          <b>Scan PDF / Images</b> বা <b>Scan Folder</b> চাপুন, তারপর তালিকার যেকোনো রো-তে ক্লিক করলে এখানে মার্কড উত্তরপত্র দেখা যাবে।
-        </div>
+        <div class="preview-empty">কোনো খাতা সিলেক্ট করা হয়নি।<br><br><b>Scan PDF / Images</b> বা <b>Scan Folder</b> চাপুন, তারপর তালিকার যেকোনো রো-তে ক্লিক করলে এখানে মার্কড উত্তরপত্র দেখা যাবে।</div>
       </div>
       <div class="quick-edit">
         <div class="quick-edit-title">
@@ -307,27 +261,14 @@
     </div>
   </div>
 
-  <!-- VIEW 2: EXAM SETUP -->
   <div id="viewSetup" class="panel-view">
     <div class="card-box">
       <h2>Exam Marking &amp; Offline JSON Settings</h2>
       <div class="form-grid">
-        <div class="field">
-          <label>মোট প্রশ্ন (Total Questions, 1–50)</label>
-          <input id="inpTotalQ" type="number" min="1" max="50" value="50">
-        </div>
-        <div class="field">
-          <label>প্রতি সঠিক উত্তরের নম্বর (+)</label>
-          <input id="inpPos" type="number" step="0.25" value="1.0">
-        </div>
-        <div class="field">
-          <label>নেগেটিভ মার্ক (-)</label>
-          <input id="inpNeg" type="number" step="0.25" value="0.0">
-        </div>
-        <div class="field">
-          <label>সক্রিয় উত্তরমালা সেট</label>
-          <input id="inpSetsInfo" type="text" readonly value="লোড করা হয়নি">
-        </div>
+        <div class="field"><label>মোট প্রশ্ন (1–50)</label><input id="inpTotalQ" type="number" min="1" max="50" value="50"></div>
+        <div class="field"><label>প্রতি সঠিক উত্তরের নম্বর (+)</label><input id="inpPos" type="number" step="0.25" value="1.0"></div>
+        <div class="field"><label>নেগেটিভ মার্ক (-)</label><input id="inpNeg" type="number" step="0.25" value="0.0"></div>
+        <div class="field"><label>সক্রিয় উত্তরমালা সেট</label><input id="inpSetsInfo" type="text" readonly value="লোড করা হয়নি"></div>
       </div>
       <div style="margin-top:16px;display:flex;gap:10px">
         <button id="btnApplyMarks" class="btn-primary">নম্বর সেটিংস সংরক্ষণ</button>
@@ -337,23 +278,13 @@
     </div>
   </div>
 
-  <!-- VIEW 3: GOOGLE SHEET SYNC -->
   <div id="viewSync" class="panel-view">
     <div class="card-box">
       <h2>Multi-Tab Google Sheet Sync (Code.gs)</h2>
       <div class="form-grid">
-        <div class="field">
-          <label>Google Sheet ট্যাবের নাম (ক্লাস অনুযায়ী আলাদা ট্যাব)</label>
-          <input id="inpSheetTab" type="text" placeholder="যেমন: ৯ম শ্রেণি">
-        </div>
-        <div class="field">
-          <label>কলামের নাম (বিষয় / পরীক্ষা)</label>
-          <input id="inpSheetCol" type="text" placeholder="যেমন: Bangla বা মডেল টেস্ট - বাংলা">
-        </div>
-        <div class="field full">
-          <label>Google Apps Script Web App URL (/exec)</label>
-          <input id="inpGasUrl" type="text">
-        </div>
+        <div class="field"><label>Google Sheet ট্যাবের নাম (ক্লাস অনুযায়ী আলাদা ট্যাব)</label><input id="inpSheetTab" type="text" placeholder="যেমন: ৯ম শ্রেণি"></div>
+        <div class="field"><label>কলামের নাম (বিষয় / পরীক্ষা)</label><input id="inpSheetCol" type="text" placeholder="যেমন: Bangla বা মডেল টেস্ট - বাংলা"></div>
+        <div class="field full"><label>Google Apps Script Web App URL (/exec)</label><input id="inpGasUrl" type="text"></div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;font-weight:600">
         <input id="chkAutoSync" type="checkbox" class="chk" checked>
@@ -368,17 +299,16 @@
     </div>
   </div>
 
-  <!-- VIEW 4: SETTINGS -->
   <div id="viewSettings" class="panel-view">
     <div class="card-box">
-      <h2>Byabodhan OMR Scanner v2.1 (Windows)</h2>
+      <h2>Byabodhan OMR Scanner v2.3</h2>
       <p style="font-size:13.5px;color:#475569;line-height:1.7">
         ব্যবধান শিক্ষালয়ের জন্য তৈরি ১০০% অফলাইন OpenCV + PyMuPDF ব্যাচ OMR স্ক্যানার।<br>
-        • ৫০০+ খাতা বা বড় PDF মেমোরি-সেফ স্ট্রিমিং মোডে ক্র্যাশ ছাড়াই প্রসেস হয়।<br>
-        • প্রতিটি ক্লাসের জন্য Google Sheet-এ আলাদা ট্যাবে ফাস্ট ব্যাচ সিঙ্ক (পুরোনো ও নতুন Code.gs দুটোতেই কাজ করে)।<br>
-        • সিলেক্ট করা বা সব খাতার মার্কড PDF প্রিভিউ ও ডাউনলোড সুবিধা।
+        • এক্সপোর্ট করা সব মার্কড PDF ও CSV ফাইল সরাসরি আপনার <b>Downloads/Byabodhan_OMR</b> ফোল্ডারে সেভ হয়ে অটোমেটিক খুলে যাবে।<br>
+        • Windows ও macOS দুটোতেই সম্পূর্ণ স্মুথ ও ক্র্যাশ-প্রুফ।
       </p>
       <div style="margin-top:16px;display:flex;gap:10px">
+        <button id="btnOpenExports" class="btn-sec">Downloads ফোল্ডার খুলুন</button>
         <button id="btnClearAll" class="btn-sec" style="color:#B91C1C;border-color:#FCA5A5">বর্তমান ব্যাচের সব ফলাফল মুছুন</button>
       </div>
     </div>
@@ -391,13 +321,28 @@
 const $ = s => document.querySelector(s);
 let state = { classes: [], exam_types: [], exams: [], filteredExams: [], results: [], selectedIdx: -1 };
 let checkedSet = new Set();
+let pollTimer = null;
+let lastResultCount = 0;
 
 function toast(msg, isErr = false) {
   const t = $('#toast');
   t.textContent = msg;
   t.className = isErr ? 'show err' : 'show';
   clearTimeout(toast._id);
-  toast._id = setTimeout(() => t.className = '', 4200);
+  toast._id = setTimeout(() => t.className = '', 4500);
+}
+
+async function apiGet(path) {
+  const r = await fetch(path, { cache: 'no-store' });
+  return await r.json();
+}
+async function apiPost(path, body = {}) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return await r.json();
 }
 
 document.querySelectorAll('.nav-item').forEach(btn => {
@@ -417,13 +362,17 @@ function esc(s) {
 }
 
 async function initApp() {
-  const data = await window.pywebview.api.get_initial_state();
-  $('#inpGasUrl').value = data.settings.gas_url || '';
-  $('#chkAutoSync').checked = !!data.settings.auto_sync;
-  if (data.settings.sheet_tab) $('#inpSheetTab').value = data.settings.sheet_tab;
-  if (data.settings.sheet_col) $('#inpSheetCol').value = data.settings.sheet_col;
-  applyBundle(data.bundle);
-  refreshFirebase();
+  try {
+    const data = await apiGet('/api/state');
+    $('#inpGasUrl').value = data.settings.gas_url || '';
+    $('#chkAutoSync').checked = !!data.settings.auto_sync;
+    if (data.settings.sheet_tab) $('#inpSheetTab').value = data.settings.sheet_tab;
+    if (data.settings.sheet_col) $('#inpSheetCol').value = data.settings.sheet_col;
+    applyBundle(data.bundle);
+    refreshFirebase();
+  } catch (e) {
+    toast('লোকাল সার্ভার লোড ত্রুটি: ' + e.message, true);
+  }
 }
 
 function applyBundle(bundle) {
@@ -447,10 +396,7 @@ function applyBundle(bundle) {
   } else {
     badge.className = 'fb-badge offline';
     $('#fbText').textContent = 'Offline Mode';
-    if (bundle.error) {
-      diag.textContent = 'Firebase সংযোগ ত্রুটি: ' + bundle.error;
-      diag.classList.add('show');
-    }
+    if (bundle.error) { diag.textContent = 'Firebase সংযোগ ত্রুটি: ' + bundle.error; diag.classList.add('show'); }
   }
   onFilterChange();
 }
@@ -482,7 +428,7 @@ async function onExamSelect() {
   $('#inpSetsInfo').value = Object.keys(ex.answerKeys || {}).join(', ') || 'নেই';
   if (ex.className) $('#inpSheetTab').value = ex.className;
   $('#inpSheetCol').value = ex.subject || `${ex.examType} - ${ex.title}`.replace(/^ - | - $/g, '');
-  await window.pywebview.api.set_active_exam(ex);
+  await apiPost('/api/exam/select', ex);
 }
 
 $('#selClass').addEventListener('change', onFilterChange);
@@ -491,31 +437,44 @@ $('#selExam').addEventListener('change', onExamSelect);
 
 async function refreshFirebase() {
   $('#fbText').textContent = 'Syncing...';
-  const bundle = await window.pywebview.api.refresh_firebase();
-  applyBundle(bundle);
-  if (bundle.source === 'online') toast(`Firebase সংযুক্ত — ${bundle.exams.length}টি পরীক্ষা লোড হয়েছে`);
-  else if (bundle.error) toast('Firebase সংযোগ ব্যর্থ: ' + bundle.error, true);
+  try {
+    const bundle = await apiGet('/api/firebase/refresh');
+    applyBundle(bundle);
+    if (bundle.source === 'online') toast(`Firebase সংযুক্ত — ${bundle.exams.length}টি পরীক্ষা লোড হয়েছে`);
+    else if (bundle.error) toast('Firebase সংযোগ ব্যর্থ: ' + bundle.error, true);
+  } catch (e) {
+    $('#fbText').textContent = 'Offline Mode';
+    toast('Firebase ত্রুটি: ' + e.message, true);
+  }
 }
 $('#btnFbStatus').addEventListener('click', refreshFirebase);
 
-async function loadOfflineJson() {
-  const res = await window.pywebview.api.pick_offline_json();
-  if (!res || res.cancelled) return;
-  if (res.error) return toast(res.error, true);
-  const ex = res.exam;
-  $('#inpTotalQ').value = ex.totalQuestions;
-  $('#inpPos').value = ex.positiveMark;
-  $('#inpNeg').value = ex.negativeMark;
-  $('#inpSetsInfo').value = Object.keys(ex.answerKeys || {}).join(', ') || 'নেই';
-  if (ex.className) $('#inpSheetTab').value = ex.className;
-  if (ex.subject || ex.title) $('#inpSheetCol').value = ex.subject || ex.title;
-  toast(`অফলাইন JSON লোড হয়েছে: ${ex.title}`);
-}
-$('#btnOfflineJson').addEventListener('click', loadOfflineJson);
-$('#btnLoadJson2').addEventListener('click', loadOfflineJson);
+// Native Offline JSON Picker
+$('#btnOfflineJson').addEventListener('click', () => $('#pickOfflineJson').click());
+$('#btnLoadJson2').addEventListener('click', () => $('#pickOfflineJson').click());
+$('#pickOfflineJson').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const text = await f.text();
+    const res = await apiPost('/api/json/load', { text });
+    if (res.error) return toast(res.error, true);
+    const ex = res.exam;
+    $('#inpTotalQ').value = ex.totalQuestions;
+    $('#inpPos').value = ex.positiveMark;
+    $('#inpNeg').value = ex.negativeMark;
+    $('#inpSetsInfo').value = Object.keys(ex.answerKeys || {}).join(', ') || 'নেই';
+    if (ex.className) $('#inpSheetTab').value = ex.className;
+    if (ex.subject || ex.title) $('#inpSheetCol').value = ex.subject || ex.title;
+    toast(`অফলাইন JSON লোড হয়েছে: ${ex.title}`);
+  } catch (err) {
+    toast('JSON পড়া যায়নি: ' + err.message, true);
+  }
+});
 
 async function pushSyncSettings() {
-  await window.pywebview.api.save_settings({
+  await apiPost('/api/settings', {
     gas_url: $('#inpGasUrl').value.trim(),
     auto_sync: $('#chkAutoSync').checked,
     sheet_tab: $('#inpSheetTab').value.trim(),
@@ -533,41 +492,78 @@ $('#btnTestGas').addEventListener('click', async () => {
   const box = $('#syncDiagBox');
   box.textContent = 'Google Apps Script সংযোগ যাচাই হচ্ছে...';
   box.classList.add('show');
-  const res = await window.pywebview.api.test_gas_connection();
+  const res = await apiPost('/api/sync/test');
   box.textContent = (res.ok ? '✔ ' : '✘ ') + res.message;
   toast(res.message, !res.ok);
 });
 
-$('#btnScanFiles').addEventListener('click', async () => {
-  await pushSyncSettings();
-  const r = await window.pywebview.api.start_scan_files();
-  if (r && r.error) toast(r.error, true);
-});
-$('#btnScanFolder').addEventListener('click', async () => {
-  await pushSyncSettings();
-  const r = await window.pywebview.api.start_scan_folder();
-  if (r && r.error) toast(r.error, true);
-});
-$('#btnStopScan').addEventListener('click', () => window.pywebview.api.stop_scan());
+// Native File & Folder Upload to Localhost Streaming Worker (1 file at a time — zero RAM spike!)
+let uploadStop = false;
+async function handleSelectedFiles(fileList) {
+  const validExts = ['.jpg', '.jpeg', '.png', '.pdf'];
+  const files = [...fileList].filter(f => validExts.some(ext => f.name.toLowerCase().endsWith(ext)));
+  if (!files.length) return toast('কোনো JPG, PNG বা PDF ফাইল সিলেক্ট করা হয়নি', true);
 
-window.onScanProgress = (done, total, label) => {
+  await pushSyncSettings();
+  uploadStop = false;
   $('#progWrap').classList.add('show');
-  $('#progText').textContent = `${done}/${total} — ${label}`;
-  $('#progFill').style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
-};
-window.onScanDone = (msg) => { $('#progWrap').classList.remove('show'); toast(msg); };
-window.onSyncNotice = (msg, isErr) => { toast(msg, !!isErr); };
-window.onResultAdded = (idx, r) => {
-  state.results[idx] = r;
-  checkedSet.add(idx);
-  renderTable();
-  if (state.selectedIdx === -1) selectRow(idx);
-};
-window.onResultUpdated = (idx, r) => {
-  state.results[idx] = r;
-  renderTable();
-  if (state.selectedIdx === idx) showPreview(idx);
-};
+
+  for (let i = 0; i < files.length; i++) {
+    if (uploadStop) break;
+    const f = files[i];
+    $('#progText').textContent = `প্রসেস হচ্ছে: ${i + 1}/${files.length} — ${f.name}`;
+    $('#progFill').style.width = `${Math.round(((i + 0.3) / files.length) * 100)}%`;
+
+    const r = await fetch('/api/scan/upload?filename=' + encodeURIComponent(f.name), {
+      method: 'POST',
+      body: f
+    });
+    const data = await r.json();
+    if (data.error) {
+      toast(data.error, true);
+    } else if (data.added) {
+      data.added.forEach(item => {
+        const idx = state.results.length;
+        state.results.push(item);
+        checkedSet.add(idx);
+      });
+      lastResultCount = state.results.length;
+      renderTable();
+      if (state.selectedIdx === -1 && state.results.length) selectRow(0);
+    }
+    $('#progFill').style.width = `${Math.round(((i + 1) / files.length) * 100)}%`;
+  }
+
+  $('#progWrap').classList.remove('show');
+  toast(`স্ক্যান সম্পন্ন — মোট ${files.length}টি ফাইল প্রসেস হয়েছে`);
+
+  if ($('#chkAutoSync').checked) {
+    runBatchSync();
+  }
+}
+
+$('#btnScanFiles').addEventListener('click', () => $('#pickScanFiles').click());
+$('#btnScanFolder').addEventListener('click', () => $('#pickScanFolder').click());
+$('#pickScanFiles').addEventListener('change', e => { const fl = e.target.files; handleSelectedFiles(fl); e.target.value = ''; });
+$('#pickScanFolder').addEventListener('change', e => { const fl = e.target.files; handleSelectedFiles(fl); e.target.value = ''; });
+$('#btnStopScan').addEventListener('click', () => { uploadStop = true; toast('স্ক্যান থামানো হয়েছে'); });
+
+function startPolling() {
+  if (pollTimer) return;
+  pollTimer = setInterval(async () => {
+    try {
+      const st = await apiGet('/api/results');
+      state.results = st.results || [];
+      if (st.notice) toast(st.notice, !!st.notice_err);
+      renderTable();
+      if (state.selectedIdx >= 0 && state.selectedIdx < state.results.length) showPreview(state.selectedIdx);
+      if (!st.syncing) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    } catch (_) {}
+  }, 600);
+}
 
 function renderTable() {
   const q = ($('#searchBox').value || '').trim().toLowerCase();
@@ -590,7 +586,6 @@ function renderTable() {
 
   let html = '';
   rows.forEach((r, idx) => {
-    if (!r) return;
     const matchStr = `${r.roll} ${r.file} ${r.student_name || ''}`.toLowerCase();
     if (q && !matchStr.includes(q)) return;
 
@@ -636,8 +631,9 @@ $('#tbody').addEventListener('click', async e => {
   if (del) {
     e.stopPropagation();
     const idx = +del.dataset.idx;
-    await window.pywebview.api.delete_result(idx);
+    await apiPost('/api/results/delete', { idx });
     state.results.splice(idx, 1);
+    lastResultCount = state.results.length;
     checkedSet = new Set(state.results.map((_, i) => i));
     state.selectedIdx = state.results.length ? 0 : -1;
     renderTable();
@@ -670,52 +666,55 @@ $('#btnReSync').addEventListener('click', async () => {
   if (state.selectedIdx < 0) return toast('প্রথমে একটি খাতা সিলেক্ট করুন', true);
   await pushSyncSettings();
   const roll = $('#qeRoll').value.trim();
-  const r = await window.pywebview.api.resync_single(state.selectedIdx, roll);
-  if (r && r.error) toast(r.error, true);
-  else toast('রোল আপডেট ও Re-Sync সম্পন্ন');
+  const r = await apiPost('/api/sync/single', { idx: state.selectedIdx, roll });
+  if (r.error) toast(r.error, true);
+  else { toast('রোল আপডেট ও Re-Sync চলছে...'); startPolling(); }
 });
 
 $('#btnSinglePdf').addEventListener('click', async () => {
   if (state.selectedIdx < 0) return toast('আগে একটি খাতা সিলেক্ট করুন', true);
-  const r = await window.pywebview.api.export_pdf([state.selectedIdx]);
-  if (r && r.saved) toast('এই খাতার মার্কড PDF সেভ হয়েছে');
-  else if (r && r.error) toast(r.error, true);
+  const r = await apiPost('/api/export/pdf', { indices: [state.selectedIdx] });
+  if (r.saved) toast(`সেভ হয়েছে: ${r.filename}`);
+  else if (r.error) toast(r.error, true);
 });
 
 $('#btnExportSel').addEventListener('click', async () => {
   const idxs = [...checkedSet].sort((a, b) => a - b);
   if (!idxs.length) return toast('অন্তত একটি খাতায় টিক দিন', true);
-  const r = await window.pywebview.api.export_pdf(idxs);
-  if (r && r.saved) toast(`${r.count}টি সিলেক্ট করা খাতার PDF সেভ হয়েছে`);
-  else if (r && r.error) toast(r.error, true);
+  const r = await apiPost('/api/export/pdf', { indices: idxs });
+  if (r.saved) toast(`${r.count}টি খাতার PDF সেভ হয়েছে: ${r.filename}`);
+  else if (r.error) toast(r.error, true);
 });
 
 $('#btnExportAll').addEventListener('click', async () => {
   if (!state.results.length) return toast('কোনো খাতা স্ক্যান করা হয়নি', true);
   const idxs = state.results.map((_, i) => i);
-  const r = await window.pywebview.api.export_pdf(idxs);
-  if (r && r.saved) toast(`সব (${r.count}টি) খাতার মার্কড PDF সেভ হয়েছে`);
-  else if (r && r.error) toast(r.error, true);
+  const r = await apiPost('/api/export/pdf', { indices: idxs });
+  if (r.saved) toast(`সব (${r.count}টি) খাতার PDF সেভ হয়েছে: ${r.filename}`);
+  else if (r.error) toast(r.error, true);
 });
 
 async function runBatchSync() {
   await pushSyncSettings();
-  const r = await window.pywebview.api.sync_all_pending();
-  if (r && r.error) toast(r.error, true);
-  else if (r && r.message) toast(r.message);
+  const r = await apiPost('/api/sync/pending');
+  if (r.error) toast(r.error, true);
+  else { toast(r.message || 'সিঙ্ক শুরু হয়েছে'); startPolling(); }
 }
 $('#btnBatchSync').addEventListener('click', runBatchSync);
 $('#btnSyncNow2').addEventListener('click', runBatchSync);
 
 $('#btnExportCsv').addEventListener('click', async () => {
-  const r = await window.pywebview.api.export_csv();
-  if (r && r.saved) toast('CSV ফাইল সেভ হয়েছে');
-  else if (r && r.error) toast(r.error, true);
+  const r = await apiPost('/api/export/csv');
+  if (r.saved) toast(`CSV সেভ হয়েছে: ${r.filename}`);
+  else if (r.error) toast(r.error, true);
 });
 
+$('#btnOpenExports').addEventListener('click', () => apiPost('/api/exports/open'));
+
 $('#btnClearAll').addEventListener('click', async () => {
-  await window.pywebview.api.clear_results();
+  await apiPost('/api/results/clear');
   state.results = [];
+  lastResultCount = 0;
   checkedSet.clear();
   state.selectedIdx = -1;
   renderTable();
@@ -723,7 +722,7 @@ $('#btnClearAll').addEventListener('click', async () => {
   toast('সব ফলাফল মুছে ফেলা হয়েছে');
 });
 
-window.addEventListener('pywebviewready', initApp);
+window.addEventListener('DOMContentLoaded', initApp);
 </script>
 </body>
 </html>

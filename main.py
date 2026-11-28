@@ -1,11 +1,17 @@
-"""Byabodhan OMR Scanner v2.1 (Windows)"""
+"""Byabodhan OMR Scanner v2.3 (Windows & macOS)
+Zero pywebview js_api, zero create_file_dialog deadlocks.
+All uploads use native HTML file pickers streaming 1 file at a time to localhost /api/scan/upload.
+All exports save directly to ~/Downloads/Byabodhan_OMR/ and open Finder/Explorer automatically."""
 
 import csv
 import json
 import os
+import platform
+import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 from datetime import datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -28,7 +34,6 @@ from cloud_client import (
     test_apps_script_url,
 )
 from omr_engine import (
-    count_total_pages,
     export_marked_pdf,
     process_image_to_disk,
     stream_file_pages,
@@ -46,38 +51,43 @@ def app_data_dir() -> Path:
     return base
 
 
-class LocalAssetHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, ui_dir: Path, assets_dir: Path, session_dir: Path, **kwargs):
-        self._ui_dir = ui_dir
-        self._assets_dir = assets_dir
-        self._session_dir = session_dir
-        super().__init__(*args, directory=str(ui_dir), **kwargs)
+def exports_dir() -> Path:
+    d = Path.home() / "Downloads" / "Byabodhan_OMR"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
-    def translate_path(self, path: str) -> str:
-        clean = path.split("?", 1)[0]
-        if clean.startswith("/assets/"):
-            return str(self._assets_dir / clean[len("/assets/"):])
-        if clean.startswith("/preview/"):
-            return str(self._session_dir / clean[len("/preview/"):])
-        if clean in ("", "/"):
-            return str(self._ui_dir / "index.html")
-        return str(self._ui_dir / clean.lstrip("/"))
 
-    def log_message(self, format, *args):
+def open_folder_in_os(folder: Path):
+    try:
+        sys_name = platform.system()
+        if sys_name == "Windows":
+            os.startfile(str(folder))
+        elif sys_name == "Darwin":
+            subprocess.Popen(["open", str(folder)])
+        else:
+            subprocess.Popen(["xdg-open", str(folder)])
+    except Exception:
         pass
 
 
-class OmrDesktopApi:
+class AppController:
     def __init__(self):
-        self.window = None
         self.data_dir = app_data_dir()
         self.cache_path = self.data_dir / "firestore_cache.json"
         self.cfg_path = self.data_dir / "settings.json"
         self.session_dir = self.data_dir / "sessions" / datetime.now().strftime("run_%Y%m%d_%H%M%S")
-        self.session_dir.mkdir(parents=True, exist_ok=True)
+        self.upload_dir = self.session_dir / "uploads"
+        self.upload_dir.mkdir(parents=True, exist_ok=True)
 
         self.settings = self._load_settings()
         self.bundle = {"classes": [], "exam_types": [], "exams": [], "source": "offline", "error": ""}
+        if self.cache_path.exists():
+            try:
+                self.bundle = json.loads(self.cache_path.read_text(encoding="utf-8"))
+                self.bundle["source"] = "cache"
+            except Exception:
+                pass
+
         self.active_exam = {
             "title": "অফলাইন পরীক্ষা",
             "totalQuestions": 50,
@@ -86,8 +96,10 @@ class OmrDesktopApi:
             "answerKeys": {},
         }
         self.results: List[dict] = []
-        self.stop_flag = False
-        self.scanning = False
+        self.syncing = False
+        self._notice = ""
+        self._notice_err = False
+        self._lock = threading.Lock()
 
     def _load_settings(self) -> dict:
         if self.cfg_path.exists():
@@ -103,30 +115,34 @@ class OmrDesktopApi:
         except Exception:
             pass
 
-    def _eval_js(self, code: str):
-        if self.window:
-            try:
-                self.window.evaluate_js(code)
-            except Exception:
-                pass
+    def _set_notice(self, msg: str, err: bool = False):
+        with self._lock:
+            self._notice = msg
+            self._notice_err = err
 
-    def get_initial_state(self) -> dict:
-        if self.cache_path.exists():
-            try:
-                self.bundle = json.loads(self.cache_path.read_text(encoding="utf-8"))
-                self.bundle["source"] = "cache"
-            except Exception:
-                pass
+    def _pop_notice(self):
+        with self._lock:
+            m, e = self._notice, self._notice_err
+            self._notice = ""
+            self._notice_err = False
+            return m, e
+
+    def _autosave(self):
+        try:
+            (self.session_dir / "results.json").write_text(
+                json.dumps(self.results, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except Exception:
+            pass
+
+    def get_state(self) -> dict:
         return {"settings": self.settings, "bundle": self.bundle}
 
     def refresh_firebase(self) -> dict:
         self.bundle = fetch_firestore_bundle(self.cache_path)
         return self.bundle
 
-    def test_gas_connection(self) -> dict:
-        return test_apps_script_url(self.settings.get("gas_url", ""))
-
-    def set_active_exam(self, exam: dict) -> dict:
+    def select_exam(self, exam: dict) -> dict:
         self.active_exam = dict(exam)
         if exam.get("className"):
             self.settings["sheet_tab"] = exam["className"]
@@ -134,6 +150,18 @@ class OmrDesktopApi:
         if col:
             self.settings["sheet_col"] = col
         return {"ok": True}
+
+    def load_offline_json_text(self, text: str) -> dict:
+        try:
+            exam = parse_offline_json(text)
+            self.active_exam = exam
+            if exam.get("className"):
+                self.settings["sheet_tab"] = exam["className"]
+            if exam.get("subject") or exam.get("title"):
+                self.settings["sheet_col"] = exam.get("subject") or exam.get("title")
+            return {"exam": exam}
+        except Exception as err:
+            return {"error": f"JSON সঠিক নয়: {err}"}
 
     def save_settings(self, cfg: dict) -> dict:
         self.settings["gas_url"] = cfg.get("gas_url", DEFAULT_GAS_URL)
@@ -146,149 +174,66 @@ class OmrDesktopApi:
         self._persist_settings()
         return {"ok": True}
 
-    def pick_offline_json(self) -> dict:
-        res = self.window.create_file_dialog(
-            webview.OPEN_DIALOG,
-            allow_multiple=False,
-            file_types=("JSON Files (*.json)", "All files (*.*)"),
-        )
-        if not res:
-            return {"cancelled": True}
-        path = res[0] if isinstance(res, (list, tuple)) else res
-        try:
-            exam = parse_offline_json(Path(path).read_text(encoding="utf-8"))
-            self.active_exam = exam
-            if exam.get("className"):
-                self.settings["sheet_tab"] = exam["className"]
-            if exam.get("subject") or exam.get("title"):
-                self.settings["sheet_col"] = exam.get("subject") or exam.get("title")
-            return {"exam": exam}
-        except Exception as err:
-            return {"error": f"JSON সঠিক নয়: {err}"}
+    def test_gas(self) -> dict:
+        return test_apps_script_url(self.settings.get("gas_url", ""))
 
-    def start_scan_files(self) -> dict:
-        if self.scanning:
-            return {"error": "আগের স্ক্যান এখনো চলছে"}
-        res = self.window.create_file_dialog(
-            webview.OPEN_DIALOG,
-            allow_multiple=True,
-            file_types=("OMR Files (*.jpg;*.jpeg;*.png;*.pdf)", "All files (*.*)"),
-        )
-        if not res:
-            return {"cancelled": True}
-        paths = [Path(p) for p in (res if isinstance(res, (list, tuple)) else [res])]
-        self._launch_scan(paths)
-        return {"ok": True}
+    def process_uploaded_bytes(self, filename: str, raw: bytes) -> dict:
+        safe = Path(filename or "sheet.jpg").name
+        tmp_path = self.upload_dir / f"{int(time.time() * 1000)}_{safe}"
+        tmp_path.write_bytes(raw)
 
-    def start_scan_folder(self) -> dict:
-        if self.scanning:
-            return {"error": "আগের স্ক্যান এখনো চলছে"}
-        res = self.window.create_file_dialog(webview.FOLDER_DIALOG)
-        if not res:
-            return {"cancelled": True}
-        folder = Path(res[0] if isinstance(res, (list, tuple)) else res)
-        exts = {".jpg", ".jpeg", ".png", ".pdf"}
-        paths = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in exts)
-        if not paths:
-            return {"error": "এই ফোল্ডারে কোনো JPG, PNG বা PDF পাওয়া যায়নি"}
-        self._launch_scan(paths)
-        return {"ok": True}
-
-    def stop_scan(self):
-        self.stop_flag = True
-
-    def _autosave(self):
-        try:
-            (self.session_dir / "results.json").write_text(
-                json.dumps(self.results, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
-        except Exception:
-            pass
-
-    def _launch_scan(self, file_paths: List[Path]):
-        self.scanning = True
-        self.stop_flag = False
         keys = self.active_exam.get("answerKeys", {})
         total_q = int(self.active_exam.get("totalQuestions", 50))
         pos = float(self.active_exam.get("positiveMark", 1.0))
         neg = float(self.active_exam.get("negativeMark", 0.0))
 
-        def worker():
-            total_pages = count_total_pages(file_paths)
-            done = 0
-            pending_batch = []
-
-            for fp in file_paths:
-                if self.stop_flag:
-                    break
+        added = []
+        try:
+            for page_num, bgr in stream_file_pages(tmp_path):
+                fname = f"sheet_{int(time.time() * 1000)}_{len(self.results) + 1}.jpg"
+                prev_path = self.session_dir / fname
                 try:
-                    for page_num, bgr in stream_file_pages(fp):
-                        if self.stop_flag:
-                            break
-                        done += 1
-                        self._eval_js(f"window.onScanProgress({done}, {total_pages}, {json.dumps(fp.name)})")
-                        fname = f"sheet_{int(time.time() * 1000)}_{done}.jpg"
-                        prev_path = self.session_dir / fname
-                        try:
-                            r = process_image_to_disk(bgr, keys, total_q, pos, neg, prev_path)
-                            r["file"] = fp.name
-                            r["page"] = page_num
-                            r["preview_url"] = f"/preview/{fname}"
-                        except Exception as e:
-                            r = {
-                                "file": fp.name, "page": page_num, "roll": "", "roll_valid": False,
-                                "set_code": "", "set_latin": "-", "correct": 0, "wrong": 0, "unanswered": 0,
-                                "total_marks": None, "max_marks": total_q * pos, "scored": False,
-                                "warnings": [str(e)], "preview_path": "", "preview_url": "",
-                                "sync": "error", "student_name": "", "sync_message": str(e),
-                            }
-                        idx = len(self.results)
-                        self.results.append(r)
-                        self._autosave()
-                        self._eval_js(f"window.onResultAdded({idx}, {json.dumps(r, ensure_ascii=False)})")
-
-                        if self.settings.get("auto_sync") and r.get("roll_valid") and r.get("scored"):
-                            pending_batch.append(idx)
-                            if len(pending_batch) >= 25:
-                                self._sync_indices(pending_batch)
-                                pending_batch = []
-                except Exception as err:
-                    idx = len(self.results)
+                    r = process_image_to_disk(bgr, keys, total_q, pos, neg, prev_path)
+                    r["file"] = safe
+                    r["page"] = page_num
+                    r["preview_url"] = f"/preview/{fname}"
+                except Exception as e:
                     r = {
-                        "file": fp.name, "page": 1, "roll": "", "roll_valid": False, "set_code": "", "set_latin": "-",
-                        "correct": 0, "wrong": 0, "unanswered": 0, "total_marks": None, "max_marks": total_q * pos,
-                        "scored": False, "warnings": [str(err)], "preview_path": "", "preview_url": "",
-                        "sync": "error", "student_name": "", "sync_message": str(err),
+                        "file": safe, "page": page_num, "roll": "", "roll_valid": False,
+                        "set_code": "", "set_latin": "-", "correct": 0, "wrong": 0, "unanswered": 0,
+                        "total_marks": None, "max_marks": total_q * pos, "scored": False,
+                        "warnings": [str(e)], "preview_path": "", "preview_url": "",
+                        "sync": "error", "student_name": "", "sync_message": str(e),
                     }
-                    self.results.append(r)
-                    self._eval_js(f"window.onResultAdded({idx}, {json.dumps(r, ensure_ascii=False)})")
-
-            if pending_batch and not self.stop_flag:
-                self._sync_indices(pending_batch)
-
-            self.scanning = False
-            self._eval_js(f"window.onScanDone({json.dumps(f'সম্পন্ন — মোট {done}টি খাতা প্রসেস হয়েছে')})")
-
-        threading.Thread(target=worker, daemon=True).start()
+                self.results.append(r)
+                added.append(r)
+        finally:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+        self._autosave()
+        return {"added": added}
 
     def _sync_indices(self, indices: List[int]):
-        gas_url = self.settings.get("gas_url", "").strip()
-        cls_tab = self.settings.get("sheet_tab", "").strip()
-        subj_col = self.settings.get("sheet_col", "").strip()
-        if not gas_url:
-            self._eval_js(f"window.onSyncNotice({json.dumps('Sheet Sync ট্যাবে Apps Script URL দিন')}, true)")
-            return
-        if not subj_col:
-            self._eval_js(f"window.onSyncNotice({json.dumps('Sheet Sync ট্যাবে কলামের নাম (যেমন: Bangla) দিন')}, true)")
-            return
-        items = [
-            {"roll": self.results[i]["roll"], "marks": self.results[i]["total_marks"]}
-            for i in indices
-            if i < len(self.results) and self.results[i].get("scored") and self.results[i].get("total_marks") is not None
-        ]
-        if not items:
-            return
+        self.syncing = True
         try:
+            gas_url = self.settings.get("gas_url", "").strip()
+            cls_tab = self.settings.get("sheet_tab", "").strip()
+            subj_col = self.settings.get("sheet_col", "").strip()
+            if not gas_url:
+                self._set_notice("Sheet Sync ট্যাবে Apps Script URL দিন", True)
+                return
+            if not subj_col:
+                self._set_notice("Sheet Sync ট্যাবে কলামের নাম (যেমন: Bangla) দিন", True)
+                return
+            items = [
+                {"roll": self.results[i]["roll"], "marks": self.results[i]["total_marks"]}
+                for i in indices
+                if i < len(self.results) and self.results[i].get("scored") and self.results[i].get("total_marks") is not None
+            ]
+            if not items:
+                return
             outcomes = batch_sync_google_sheet(gas_url, cls_tab, subj_col, items)
             synced_cnt = 0
             nf_cnt = 0
@@ -305,20 +250,20 @@ class OmrDesktopApi:
                         synced_cnt += 1
                     elif o["status"] == "not_found":
                         nf_cnt += 1
-                    self._eval_js(f"window.onResultUpdated({i}, {json.dumps(r, ensure_ascii=False)})")
             self._autosave()
-            msg = f"Sheet সিঙ্ক সম্পন্ন: {synced_cnt}টি সফল" + (f", {nf_cnt}টি রোল শিটে নেই" if nf_cnt else "")
-            self._eval_js(f"window.onSyncNotice({json.dumps(msg)}, {str(synced_cnt == 0 and nf_cnt > 0).lower()})")
+            msg = f"Sheet সিঙ্ক: {synced_cnt}টি সফল" + (f", {nf_cnt}টি রোল শিটে পাওয়া যায়নি" if nf_cnt else "")
+            self._set_notice(msg, synced_cnt == 0 and nf_cnt > 0)
         except Exception as err:
             err_txt = str(err)
             for i in indices:
                 if i < len(self.results):
                     self.results[i]["sync"] = "error"
                     self.results[i]["sync_message"] = err_txt[:80]
-                    self._eval_js(f"window.onResultUpdated({i}, {json.dumps(self.results[i], ensure_ascii=False)})")
-            self._eval_js(f"window.onSyncNotice({json.dumps('Sheet সিঙ্ক ত্রুটি: ' + err_txt[:110])}, true)")
+            self._set_notice("Sheet সিঙ্ক ত্রুটি: " + err_txt[:120], True)
+        finally:
+            self.syncing = False
 
-    def sync_all_pending(self) -> dict:
+    def sync_pending(self) -> dict:
         if not self.settings.get("gas_url", "").strip():
             return {"error": "Sheet Sync ট্যাবে Apps Script URL দিন"}
         if not self.settings.get("sheet_col", "").strip():
@@ -328,65 +273,45 @@ class OmrDesktopApi:
             if r.get("scored") and r.get("total_marks") is not None and r.get("sync") != "synced" and str(r.get("roll", "")).isdigit()
         ]
         if not pending:
-            return {"message": "সিঙ্ক করার মতো কোনো পেন্ডিং খাতা নেই (রোল ৬ ডিজিট ও স্কোর থাকতে হবে)"}
+            return {"message": "সিঙ্ক করার মতো কোনো পেন্ডিং খাতা নেই"}
         threading.Thread(target=lambda: self._sync_indices(pending), daemon=True).start()
         return {"message": f"{len(pending)}টি খাতা Google Sheet-এ সিঙ্ক হচ্ছে..."}
 
-    def resync_single(self, idx: int, new_roll: str) -> dict:
+    def sync_single(self, idx: int, roll: str) -> dict:
         if idx < 0 or idx >= len(self.results):
             return {"error": "খাতা পাওয়া যায়নি"}
-        if not new_roll.isdigit():
+        if not roll.isdigit():
             return {"error": "রোল নম্বর শুধু সংখ্যায় দিন"}
-        self.results[idx]["roll"] = new_roll
-        self.results[idx]["roll_valid"] = len(new_roll) == 6
+        self.results[idx]["roll"] = roll
+        self.results[idx]["roll_valid"] = len(roll) == 6
         self.results[idx]["sync"] = "pending"
-        self._sync_indices([idx])
+        threading.Thread(target=lambda: self._sync_indices([idx]), daemon=True).start()
         return {"ok": True}
 
-    def delete_result(self, idx: int) -> dict:
-        if 0 <= idx < len(self.results):
-            self.results.pop(idx)
-            self._autosave()
-        return {"ok": True}
-
-    def clear_results(self) -> dict:
-        self.results.clear()
-        self._autosave()
-        return {"ok": True}
+    def get_results_snapshot(self) -> dict:
+        msg, err = self._pop_notice()
+        return {"results": self.results, "syncing": self.syncing, "notice": msg, "notice_err": err}
 
     def export_pdf(self, indices: List[int]) -> dict:
         previews = [self.results[i].get("preview_path", "") for i in indices if 0 <= i < len(self.results)]
         if not previews:
             return {"error": "কোনো মার্কড প্রিভিউ পাওয়া যায়নি"}
-        res = self.window.create_file_dialog(
-            webview.SAVE_DIALOG,
-            save_filename=f"Byabodhan_Marked_OMR_{len(previews)}.pdf",
-            file_types=("PDF Files (*.pdf)",),
-        )
-        if not res:
-            return {"cancelled": True}
-        out = Path(res[0] if isinstance(res, (list, tuple)) else res)
-        if out.suffix.lower() != ".pdf":
-            out = out.with_suffix(".pdf")
+        out_dir = exports_dir()
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out = out_dir / f"Byabodhan_Marked_OMR_{len(previews)}_{ts}.pdf"
         try:
             cnt = export_marked_pdf(previews, out)
-            return {"saved": True, "count": cnt}
+            open_folder_in_os(out_dir)
+            return {"saved": True, "count": cnt, "filename": f"Downloads/Byabodhan_OMR/{out.name}"}
         except Exception as err:
             return {"error": str(err)}
 
     def export_csv(self) -> dict:
         if not self.results:
             return {"error": "কোনো ফলাফল নেই"}
-        res = self.window.create_file_dialog(
-            webview.SAVE_DIALOG,
-            save_filename=f"OMR_Results_{self.settings.get('sheet_tab') or 'All'}.csv",
-            file_types=("CSV Files (*.csv)",),
-        )
-        if not res:
-            return {"cancelled": True}
-        out = Path(res[0] if isinstance(res, (list, tuple)) else res)
-        if out.suffix.lower() != ".csv":
-            out = out.with_suffix(".csv")
+        out_dir = exports_dir()
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out = out_dir / f"OMR_Results_{ts}.csv"
         with open(out, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(["#", "File", "Page", "Roll", "Set", "Correct", "Wrong", "Unanswered", "Marks", "Sync", "Student"])
@@ -396,16 +321,107 @@ class OmrDesktopApi:
                     r.get("set_latin", ""), r.get("correct", 0), r.get("wrong", 0),
                     r.get("unanswered", 0), r.get("total_marks", ""), r.get("sync", ""), r.get("student_name", ""),
                 ])
-        return {"saved": True}
+        open_folder_in_os(out_dir)
+        return {"saved": True, "filename": f"Downloads/Byabodhan_OMR/{out.name}"}
+
+
+class LocalApiHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, ctrl: AppController, ui_dir: Path, assets_dir: Path, **kwargs):
+        self._ctrl = ctrl
+        self._ui_dir = ui_dir
+        self._assets_dir = assets_dir
+        super().__init__(*args, directory=str(ui_dir), **kwargs)
+
+    def _send_json(self, obj: dict, status: int = 200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_bytes(self) -> bytes:
+        n = int(self.headers.get("Content-Length", "0") or "0")
+        return self.rfile.read(n) if n > 0 else b""
+
+    def do_GET(self):
+        clean = self.path.split("?", 1)[0]
+        if clean == "/api/state":
+            return self._send_json(self._ctrl.get_state())
+        if clean == "/api/firebase/refresh":
+            return self._send_json(self._ctrl.refresh_firebase())
+        if clean == "/api/results":
+            return self._send_json(self._ctrl.get_results_snapshot())
+        return super().do_GET()
+
+    def do_POST(self):
+        parsed = urllib.parse.urlsplit(self.path)
+        clean = parsed.path
+        try:
+            if clean == "/api/scan/upload":
+                qs = urllib.parse.parse_qs(parsed.query)
+                fname = qs.get("filename", ["sheet.jpg"])[0]
+                raw = self._read_bytes()
+                return self._send_json(self._ctrl.process_uploaded_bytes(fname, raw))
+
+            raw = self._read_bytes()
+            body = json.loads(raw.decode("utf-8")) if raw else {}
+
+            if clean == "/api/settings":
+                return self._send_json(self._ctrl.save_settings(body))
+            if clean == "/api/exam/select":
+                return self._send_json(self._ctrl.select_exam(body))
+            if clean == "/api/json/load":
+                return self._send_json(self._ctrl.load_offline_json_text(body.get("text", "")))
+            if clean == "/api/sync/test":
+                return self._send_json(self._ctrl.test_gas())
+            if clean == "/api/sync/pending":
+                return self._send_json(self._ctrl.sync_pending())
+            if clean == "/api/sync/single":
+                return self._send_json(self._ctrl.sync_single(int(body.get("idx", -1)), str(body.get("roll", ""))))
+            if clean == "/api/export/pdf":
+                return self._send_json(self._ctrl.export_pdf(body.get("indices", [])))
+            if clean == "/api/export/csv":
+                return self._send_json(self._ctrl.export_csv())
+            if clean == "/api/exports/open":
+                open_folder_in_os(exports_dir())
+                return self._send_json({"ok": True})
+            if clean == "/api/results/delete":
+                idx = int(body.get("idx", -1))
+                if 0 <= idx < len(self._ctrl.results):
+                    self._ctrl.results.pop(idx)
+                    self._ctrl._autosave()
+                return self._send_json({"ok": True})
+            if clean == "/api/results/clear":
+                self._ctrl.results.clear()
+                self._ctrl._autosave()
+                return self._send_json({"ok": True})
+            return self._send_json({"error": "Unknown API"}, 404)
+        except Exception as err:
+            return self._send_json({"error": str(err)}, 500)
+
+    def translate_path(self, path: str) -> str:
+        clean = path.split("?", 1)[0]
+        if clean.startswith("/assets/"):
+            return str(self._assets_dir / clean[len("/assets/"):])
+        if clean.startswith("/preview/"):
+            return str(self._ctrl.session_dir / clean[len("/preview/"):])
+        if clean in ("", "/"):
+            return str(self._ui_dir / "index.html")
+        return str(self._ui_dir / clean.lstrip("/"))
+
+    def log_message(self, format, *args):
+        pass
 
 
 def main():
-    api = OmrDesktopApi()
+    ctrl = AppController()
     handler = partial(
-        LocalAssetHandler,
+        LocalApiHandler,
+        ctrl=ctrl,
         ui_dir=resource_path("ui"),
         assets_dir=resource_path("assets"),
-        session_dir=api.session_dir,
     )
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = server.server_address[1]
@@ -414,13 +430,11 @@ def main():
     window = webview.create_window(
         "Byabodhan OMR — OMR Exam Scanner",
         url=f"http://127.0.0.1:{port}/",
-        js_api=api,
         width=1260,
         height=780,
         min_size=(1020, 660),
         background_color="#EEF1F6",
     )
-    api.window = window
 
     def on_loaded():
         if pyi_splash:

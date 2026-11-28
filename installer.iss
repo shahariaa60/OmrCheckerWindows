@@ -1,6 +1,6 @@
 [Setup]
 AppName=Byabodhan OMR Scanner
-AppVersion=2.1.0
+AppVersion=2.3.0
 AppPublisher=Byabodhan Shikkhalay
 DefaultDirName={localappdata}\ByabodhanOMR
 DefaultGroupName=Byabodhan OMR Scanner
