@@ -32,9 +32,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
 
-      - name: Build fast onedir app with instant Splash Screen
+      - name: Build fast onedir app with SSL certs & Splash Screen
         working-directory: ${{ env.PROJ_DIR }}
-        run: pyinstaller --noconfirm --onedir --windowed --name "ByabodhanOMR" --icon "assets/logo.ico" --splash "assets/splash.png" --add-data "assets;assets" --add-data "ui;ui" main.py
+        run: pyinstaller --noconfirm --onedir --windowed --name "ByabodhanOMR" --icon "assets/logo.ico" --splash "assets/splash.png" --collect-data certifi --add-data "assets;assets" --add-data "ui;ui" main.py
 
       - name: Build Windows Setup Installer (Inno Setup)
         working-directory: ${{ env.PROJ_DIR }}
