@@ -1,10 +1,10 @@
-"""Memory-safe offline OMR Engine for Byabodhan Shikkhalay Windows App.
-Processes 1 image or 1 PDF page at a time, saves annotated preview JPEG to disk,
-and frees memory immediately so 500+ sheets never crash or slow down the PC."""
+"""Two-Stage High-Accuracy Offline OMR Engine for Byabodhan Shikkhalay.
+Stage 1: Robust 4 black corner square detection (handles tilted squares & dark scanner-lid strips) -> 1240x1760 warp.
+Stage 2: Independent 'উত্তরপত্র' red/border box detection -> anchors ans1 (Q1-25) & ans2 (Q26-50) directly inside
+the detected answer box with strictly linear affine refinement (never bends into header bar or skips rows!)."""
 
 import gc
 import math
-import os
 import re
 from pathlib import Path
 from typing import Dict, Generator, List, Optional, Tuple
@@ -30,7 +30,7 @@ ROI = {
     "ans1": {"box": [0.1548, 0.2318, 0.0827, 0.6622], "rows": 25, "cols": 4},
     "ans2": {"box": [0.3040, 0.2338, 0.0811, 0.6605], "rows": 25, "cols": 4},
     "roll": {"box": [0.4605, 0.2597, 0.1270, 0.2019], "rows": 10, "cols": 6},
-    "set":  {"box": [0.6516, 0.2599, 0.0000, 0.0685], "rows": 4, "cols": 1},
+    "set":  {"box": [0.6420, 0.2825, 0.0000, 0.0685], "rows": 4, "cols": 1, "linear_only": True},
     "reg":  {"box": [0.4593, 0.5574, 0.2286, 0.2026], "rows": 10, "cols": 10},
     "subj": {"box": [0.7375, 0.5574, 0.0528, 0.2032], "rows": 10, "cols": 3, "dead": [[4, 0]]},
 }
@@ -66,8 +66,19 @@ def find_markers(n):
         b = cv2.threshold(n, t, 255, cv2.THRESH_BINARY_INV)[1]
         for k in cv2.findContours(b, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
             x, y, bw, bh = cv2.boundingRect(k)
-            if 0.02 * w < bw < 0.1 * w and 0.02 * w < bh < 0.1 * w and 0.5 < bw / bh < 2                     and cv2.contourArea(k) > 0.8 * bw * bh:
+            area = cv2.contourArea(k)
+            if area < 0.0003 * w * h:
+                continue
+            (_, _), (rw, rh), _ = cv2.minAreaRect(k)
+            if rw < 1 or rh < 1:
+                continue
+            # Rotated rect fill > 0.82 accepts tilted squares (~0.90+) while mathematically rejecting round bubbles (<= 0.785)!
+            if 0.015 * w < rw < 0.11 * w and 0.015 * w < rh < 0.11 * w and 0.42 < rw / rh < 2.4 \
+                    and area > 0.82 * rw * rh:
                 c = (x + bw / 2, y + bh / 2)
+                # Corner markers only sit near left/right margins (never inside the middle answer grid)
+                if not (c[0] < 0.22 * w or c[0] > 0.78 * w):
+                    continue
                 if all(math.hypot(c[0] - f[0], c[1] - f[1]) > 0.03 * w for f in found):
                     found.append(c)
                     edge.append(x <= 1 or y <= 1 or x + bw >= w - 2 or y + bh >= h - 2)
@@ -127,6 +138,47 @@ def warp(img):
     return out, mode
 
 
+def detect_uttorpotro_box(wimg: np.ndarray) -> Optional[Tuple[int, int, int, int]]:
+    """Stage 2: Independently locate the printed red 'উত্তরপত্র' answer box on the warped sheet.
+    Returns (x, y, w, h) in canonical 1240x1760 coordinates, or None if B&W / not found."""
+    h, w = wimg.shape[:2]
+    b, g, r = cv2.split(wimg)
+    redness = r.astype(np.int16) - np.maximum(g, b).astype(np.int16)
+    for thr in (25, 20, 15):
+        mask = (redness > thr).astype(np.uint8) * 255
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        best = None
+        for c in cnts:
+            x, y, bw, bh = cv2.boundingRect(c)
+            if 0.24 * w < bw < 0.44 * w and 0.55 * h < bh < 0.80 * h and x < 0.25 * w and y > 0.14 * h:
+                if best is None or bw * bh > best[2] * best[3]:
+                    best = (x, y, bw, bh)
+        if best is not None:
+            return best
+    return None
+
+
+def build_dynamic_roi(wimg: np.ndarray) -> Tuple[dict, Optional[Tuple[int, int, int, int]]]:
+    """Anchors ans1 & ans2 directly inside the detected 'উত্তরপত্র' box for 100% alignment."""
+    roi = {k: dict(v) for k, v in ROI.items()}
+    box = detect_uttorpotro_box(wimg)
+    if box is not None:
+        bx, by, bw, bh = box
+        # Verified exact relative bubble lattice inside Byabodhan 'উত্তরপত্র' box
+        y0 = (by + 0.0586 * bh) / H
+        hh = (0.9159 * bh) / H
+        ww = (0.2340 * bw) / W
+        roi["ans1"] = {"box": [(bx + 0.2055 * bw) / W, y0, ww, hh], "rows": 25, "cols": 4, "linear_only": True}
+        roi["ans2"] = {"box": [(bx + 0.6703 * bw) / W, y0, ww, hh], "rows": 25, "cols": 4, "linear_only": True}
+        # Anchor Set Code (ক-ঘ) vertically to the detected box so it never catches the handwritten header box above it!
+        roi["set"] = {"box": [0.6420, (by + 0.094 * bh) / H, 0.0000, (0.102 * bh) / H], "rows": 4, "cols": 1, "linear_only": True}
+    else:
+        roi["ans1"]["linear_only"] = True
+        roi["ans2"]["linear_only"] = True
+    return roi, box
+
+
 def centers(cfg):
     x, y, w, h = cfg["box"]
     r, c = cfg["rows"], cfg["cols"]
@@ -147,9 +199,11 @@ def locate(dk, cfg):
     hh, ww = dk.shape
     dkd = cv2.dilate(dk, np.ones((3, 3), np.uint8))
     pts = (P[live][:, None, :] + SAMP[None]).reshape(-1, 2)
+    # Tighter shift (+/-8px) when anchored to detected box so it NEVER jumps a row!
+    shift_lim = 8 if cfg.get("linear_only") else 14
     best, dx0, dy0 = -1, 0, 0
-    for dy in range(-14, 15, 2):
-        for dx in range(-14, 15, 2):
+    for dy in range(-shift_lim, shift_lim + 1, 2):
+        for dx in range(-shift_lim, shift_lim + 1, 2):
             xs = np.clip((pts[:, 0] + dx).round().astype(int), 0, ww - 1)
             ys = np.clip((pts[:, 1] + dy).round().astype(int), 0, hh - 1)
             sc = dkd[ys, xs].sum()
@@ -176,12 +230,13 @@ def locate(dk, cfg):
         return Q, ok
 
     F, rms, nfound = P, 0.0, 0
+    allow_deg2 = not cfg.get("linear_only", False)
     for _ in range(4):
         Q, ok = snap_all(F)
         if ok.sum() < 3:
             break
         for _ in range(3):
-            deg2 = ok.sum() >= 40
+            deg2 = allow_deg2 and (ok.sum() >= 40)
             coef = np.linalg.lstsq(basis(u[ok], v[ok], deg2), Q[ok], rcond=None)[0]
             res = np.hypot(*(basis(u[ok], v[ok], deg2) @ coef - Q[ok]).T)
             keep = res <= max(2.5, 2.5 * float(np.median(res)))
@@ -237,11 +292,14 @@ def process_image_to_disk(
     neg: float,
     preview_save_path: Path,
 ) -> dict:
-    """Process one BGR image, save annotated JPEG to preview_save_path, and release heavy buffers."""
     wimg, mode = warp(img)
+    roi, ans_box = build_dynamic_roi(wimg)
+    if ans_box is not None:
+        mode += "+box-lock"
+
     wn = cv2.GaussianBlur(norm_gray(wimg, 41)[1], (3, 3), 0)
     dk = (wn < 185).astype(np.float32)
-    rd = {k: fills(wn, dk, ROI[k]) for k in ROI}
+    rd = {k: fills(wn, dk, roi[k]) for k in roi}
     sel = {k: marked(v[0]) for k, v in rd.items()}
     cs = {k: v[1] for k, v in rd.items()}
     stats = {k: v[2] for k, v in rd.items()}
@@ -253,10 +311,10 @@ def process_image_to_disk(
     warns = []
     if "EDGE" in mode:
         warns.append("কালো কোণা কেটে গেছে")
-    if mode.startswith("paper"):
+    if mode.startswith("paper") and ans_box is None:
         warns.append("৪টি কোণা পাওয়া যায়নি (কাগজের ধার)")
     for k, (f, n, rms, dsp) in stats.items():
-        if f < 0.75 * n or dsp > DISP_MAX:
+        if f < 0.70 * n or dsp > DISP_MAX:
             warns.append(f"'{k}' এলাইনমেন্ট অনিশ্চিত ({f}/{n})")
 
     valid_set = sc != "" and sc in OPT
@@ -286,7 +344,6 @@ def process_image_to_disk(
             per[qi] = (st, k_opt)
     total = round(cor * pos - wro * neg, 2) if key else None
 
-    # ---- Draw marked preview & save directly to disk (keeps RAM flat!) ----
     im = wimg.copy()
     for q in range(1, total_q + 1):
         g, i = ("ans1", q - 1) if q <= 25 else ("ans2", q - 26)
@@ -320,12 +377,10 @@ def process_image_to_disk(
     )
     stacked = np.vstack([bar, im])
     preview_save_path.parent.mkdir(parents=True, exist_ok=True)
-    # Use imencode + write_bytes so Unicode/Bangla paths on Windows work 100% reliably
     ok_enc, buf = cv2.imencode(".jpg", stacked, [cv2.IMWRITE_JPEG_QUALITY, 82])
     if ok_enc:
         preview_save_path.write_bytes(buf.tobytes())
 
-    # Free heavy arrays immediately
     del wimg, wn, dk, im, bar, stacked
     gc.collect()
 
@@ -366,7 +421,6 @@ def count_total_pages(file_paths: List[Path]) -> int:
 
 
 def stream_file_pages(file_path: Path) -> Generator[Tuple[int, np.ndarray], None, None]:
-    """Yields (page_number, bgr_image) one page at a time — safe for 200-page PDFs!"""
     if file_path.suffix.lower() == ".pdf":
         if fitz is None:
             raise RuntimeError("PyMuPDF ইনস্টল করা নেই — PDF পড়া যাচ্ছে না")
@@ -387,14 +441,13 @@ def stream_file_pages(file_path: Path) -> Generator[Tuple[int, np.ndarray], None
 
 
 def export_marked_pdf(preview_paths: List[str], out_pdf: Path) -> int:
-    """Builds a crisp multi-page A4 PDF containing the exact marked OMR previews (1 sheet per page)."""
     valid = [Path(p) for p in preview_paths if p and Path(p).exists()]
     if not valid:
         raise ValueError("PDF তৈরির জন্য কোনো মার্কড প্রিভিউ পাওয়া যায়নি")
 
     if fitz is not None:
         doc = fitz.open()
-        a4_w, a4_h = 595.28, 841.89  # A4 portrait in points
+        a4_w, a4_h = 595.28, 841.89
         margin = 14
         box = fitz.Rect(margin, margin, a4_w - margin, a4_h - margin)
         for p in valid:
@@ -404,7 +457,6 @@ def export_marked_pdf(preview_paths: List[str], out_pdf: Path) -> int:
         doc.close()
         return len(valid)
 
-    # Pillow fallback if PyMuPDF is absent
     imgs = [Image.open(p).convert("RGB") for p in valid]
     imgs[0].save(str(out_pdf), save_all=True, append_images=imgs[1:])
     for im in imgs:

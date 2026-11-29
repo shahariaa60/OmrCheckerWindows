@@ -72,6 +72,7 @@ def open_folder_in_os(folder: Path):
 
 class AppController:
     def __init__(self):
+        self.window = None
         self.data_dir = app_data_dir()
         self.cache_path = self.data_dir / "firestore_cache.json"
         self.cfg_path = self.data_dir / "settings.json"
@@ -292,26 +293,48 @@ class AppController:
         msg, err = self._pop_notice()
         return {"results": self.results, "syncing": self.syncing, "notice": msg, "notice_err": err}
 
+    def _pick_save_path(self, default_name: str, file_types: tuple) -> Path | None:
+        if self.window is not None:
+            try:
+                res = self.window.create_file_dialog(
+                    webview.SAVE_DIALOG,
+                    directory=str(Path.home() / "Desktop"),
+                    save_filename=default_name,
+                    file_types=file_types,
+                )
+                if not res:
+                    return None
+                p = res[0] if isinstance(res, (list, tuple)) else res
+                return Path(p)
+            except Exception:
+                pass
+        return exports_dir() / default_name
+
     def export_pdf(self, indices: List[int]) -> dict:
         previews = [self.results[i].get("preview_path", "") for i in indices if 0 <= i < len(self.results)]
         if not previews:
             return {"error": "কোনো মার্কড প্রিভিউ পাওয়া যায়নি"}
-        out_dir = exports_dir()
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        out = out_dir / f"Byabodhan_Marked_OMR_{len(previews)}_{ts}.pdf"
+        out = self._pick_save_path(f"Byabodhan_Marked_OMR_{len(previews)}_{ts}.pdf", ("PDF Files (*.pdf)",))
+        if out is None:
+            return {"cancelled": True}
+        if out.suffix.lower() != ".pdf":
+            out = out.with_suffix(".pdf")
         try:
             cnt = export_marked_pdf(previews, out)
-            open_folder_in_os(out_dir)
-            return {"saved": True, "count": cnt, "filename": f"Downloads/Byabodhan_OMR/{out.name}"}
+            return {"saved": True, "count": cnt, "filename": str(out)}
         except Exception as err:
             return {"error": str(err)}
 
     def export_csv(self) -> dict:
         if not self.results:
             return {"error": "কোনো ফলাফল নেই"}
-        out_dir = exports_dir()
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        out = out_dir / f"OMR_Results_{ts}.csv"
+        out = self._pick_save_path(f"OMR_Results_{ts}.csv", ("CSV Files (*.csv)",))
+        if out is None:
+            return {"cancelled": True}
+        if out.suffix.lower() != ".csv":
+            out = out.with_suffix(".csv")
         with open(out, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(["#", "File", "Page", "Roll", "Set", "Correct", "Wrong", "Unanswered", "Marks", "Sync", "Student"])
@@ -321,8 +344,7 @@ class AppController:
                     r.get("set_latin", ""), r.get("correct", 0), r.get("wrong", 0),
                     r.get("unanswered", 0), r.get("total_marks", ""), r.get("sync", ""), r.get("student_name", ""),
                 ])
-        open_folder_in_os(out_dir)
-        return {"saved": True, "filename": f"Downloads/Byabodhan_OMR/{out.name}"}
+        return {"saved": True, "filename": str(out)}
 
 
 class LocalApiHandler(SimpleHTTPRequestHandler):
@@ -435,6 +457,8 @@ def main():
         min_size=(1020, 660),
         background_color="#EEF1F6",
     )
+
+    ctrl.window = window
 
     def on_loaded():
         if pyi_splash:
