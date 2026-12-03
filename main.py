@@ -34,6 +34,7 @@ from cloud_client import (
     test_apps_script_url,
 )
 from omr_engine import (
+    count_total_pages,
     export_marked_pdf,
     process_image_to_disk,
     stream_file_pages,
@@ -97,6 +98,12 @@ class AppController:
             "answerKeys": {},
         }
         self.results: List[dict] = []
+        self.staged_files: List[tuple] = []
+        self.scanning = False
+        self.stop_flag = False
+        self.scan_done = 0
+        self.scan_total = 0
+        self.scan_label = ""
         self.syncing = False
         self._notice = ""
         self._notice_err = False
@@ -178,43 +185,100 @@ class AppController:
     def test_gas(self) -> dict:
         return test_apps_script_url(self.settings.get("gas_url", ""))
 
-    def process_uploaded_bytes(self, filename: str, raw: bytes) -> dict:
+    def stage_uploaded_file(self, filename: str, raw: bytes) -> dict:
         safe = Path(filename or "sheet.jpg").name
-        tmp_path = self.upload_dir / f"{int(time.time() * 1000)}_{safe}"
+        tmp_path = self.upload_dir / f"{int(time.time() * 1000)}_{len(self.staged_files)}_{safe}"
         tmp_path.write_bytes(raw)
+        self.staged_files.append((safe, tmp_path))
+        return {"ok": True, "staged": len(self.staged_files)}
+
+    def start_staged_scan(self) -> dict:
+        if self.scanning:
+            return {"error": "আগের স্ক্যান এখনো চলছে"}
+        if not self.staged_files:
+            return {"error": "স্ক্যান করার জন্য কোনো ফাইল পাওয়া যায়নি"}
+
+        batch = list(self.staged_files)
+        self.staged_files.clear()
+        self.scanning = True
+        self.stop_flag = False
+        self.scan_done = 0
+        self.scan_total = count_total_pages([p for _, p in batch])
+        self.scan_label = "শুরু হচ্ছে..."
 
         keys = self.active_exam.get("answerKeys", {})
         total_q = int(self.active_exam.get("totalQuestions", 50))
         pos = float(self.active_exam.get("positiveMark", 1.0))
         neg = float(self.active_exam.get("negativeMark", 0.0))
 
-        added = []
-        try:
-            for page_num, bgr in stream_file_pages(tmp_path):
-                fname = f"sheet_{int(time.time() * 1000)}_{len(self.results) + 1}.jpg"
-                prev_path = self.session_dir / fname
-                try:
-                    r = process_image_to_disk(bgr, keys, total_q, pos, neg, prev_path)
-                    r["file"] = safe
-                    r["page"] = page_num
-                    r["preview_url"] = f"/preview/{fname}"
-                except Exception as e:
-                    r = {
-                        "file": safe, "page": page_num, "roll": "", "roll_valid": False,
-                        "set_code": "", "set_latin": "-", "correct": 0, "wrong": 0, "unanswered": 0,
-                        "total_marks": None, "max_marks": total_q * pos, "scored": False,
-                        "warnings": [str(e)], "preview_path": "", "preview_url": "",
-                        "sync": "error", "student_name": "", "sync_message": str(e),
-                    }
-                self.results.append(r)
-                added.append(r)
-        finally:
+        def worker():
+            pending_sync = []
             try:
-                tmp_path.unlink(missing_ok=True)
-            except Exception:
-                pass
-        self._autosave()
-        return {"added": added}
+                for safe, tmp_path in batch:
+                    if self.stop_flag:
+                        break
+                    try:
+                        for page_num, bgr in stream_file_pages(tmp_path):
+                            if self.stop_flag:
+                                break
+                            self.scan_label = f"{safe}" + (f" (পেজ {page_num})" if tmp_path.suffix.lower() == ".pdf" else "")
+                            fname = f"sheet_{int(time.time() * 1000)}_{len(self.results) + 1}.jpg"
+                            prev_path = self.session_dir / fname
+                            try:
+                                r = process_image_to_disk(bgr, keys, total_q, pos, neg, prev_path)
+                                r["file"] = safe
+                                r["page"] = page_num
+                                r["preview_url"] = f"/preview/{fname}"
+                            except Exception as e:
+                                r = {
+                                    "file": safe, "page": page_num, "roll": "", "roll_valid": False,
+                                    "set_code": "", "set_latin": "-", "correct": 0, "wrong": 0, "unanswered": 0,
+                                    "total_marks": None, "max_marks": total_q * pos, "scored": False,
+                                    "warnings": [str(e)], "preview_path": "", "preview_url": "",
+                                    "sync": "error", "student_name": "", "sync_message": str(e),
+                                }
+                            idx = len(self.results)
+                            self.results.append(r)
+                            self.scan_done += 1
+                            self._autosave()
+                            if self.settings.get("auto_sync") and r.get("roll_valid") and r.get("scored"):
+                                pending_sync.append(idx)
+                                if len(pending_sync) >= 25:
+                                    self._sync_indices(pending_sync)
+                                    pending_sync = []
+                    except Exception as err:
+                        r = {
+                            "file": safe, "page": 1, "roll": "", "roll_valid": False,
+                            "set_code": "", "set_latin": "-", "correct": 0, "wrong": 0, "unanswered": 0,
+                            "total_marks": None, "max_marks": total_q * pos, "scored": False,
+                            "warnings": [str(err)], "preview_path": "", "preview_url": "",
+                            "sync": "error", "student_name": "", "sync_message": str(err),
+                        }
+                        self.results.append(r)
+                        self.scan_done += 1
+                    finally:
+                        try:
+                            tmp_path.unlink(missing_ok=True)
+                        except Exception:
+                            pass
+                if pending_sync and not self.stop_flag:
+                    self._sync_indices(pending_sync)
+            finally:
+                # Cleanup any remaining staged files if stopped early
+                for _, tp in batch:
+                    try:
+                        tp.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+                self.scanning = False
+                done_cnt = self.scan_done
+                if self.stop_flag:
+                    self._set_notice(f"স্ক্যান থামানো হয়েছে ({done_cnt}টি খাতা সম্পন্ন)", False)
+                else:
+                    self._set_notice(f"স্ক্যান সম্পন্ন — মোট {done_cnt}টি খাতা চেক হয়েছে", False)
+
+        threading.Thread(target=worker, daemon=True).start()
+        return {"ok": True, "total": self.scan_total}
 
     def _sync_indices(self, indices: List[int]):
         self.syncing = True
@@ -291,7 +355,16 @@ class AppController:
 
     def get_results_snapshot(self) -> dict:
         msg, err = self._pop_notice()
-        return {"results": self.results, "syncing": self.syncing, "notice": msg, "notice_err": err}
+        return {
+            "results": self.results,
+            "scanning": self.scanning,
+            "done": self.scan_done,
+            "total": self.scan_total,
+            "label": self.scan_label,
+            "syncing": self.syncing,
+            "notice": msg,
+            "notice_err": err,
+        }
 
     def _pick_save_path(self, default_name: str, file_types: tuple) -> Path | None:
         if self.window is not None:
@@ -381,11 +454,16 @@ class LocalApiHandler(SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlsplit(self.path)
         clean = parsed.path
         try:
-            if clean == "/api/scan/upload":
+            if clean == "/api/scan/stage":
                 qs = urllib.parse.parse_qs(parsed.query)
                 fname = qs.get("filename", ["sheet.jpg"])[0]
                 raw = self._read_bytes()
-                return self._send_json(self._ctrl.process_uploaded_bytes(fname, raw))
+                return self._send_json(self._ctrl.stage_uploaded_file(fname, raw))
+            if clean == "/api/scan/start":
+                return self._send_json(self._ctrl.start_staged_scan())
+            if clean == "/api/scan/stop":
+                self._ctrl.stop_flag = True
+                return self._send_json({"ok": True})
 
             raw = self._read_bytes()
             body = json.loads(raw.decode("utf-8")) if raw else {}

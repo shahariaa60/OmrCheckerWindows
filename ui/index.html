@@ -147,7 +147,6 @@
 
 <!-- Hidden Native File Pickers (100% reliable on Windows & macOS!) -->
 <input id="pickScanFiles" type="file" multiple accept="image/*,.pdf,application/pdf" hidden>
-<input id="pickScanFolder" type="file" webkitdirectory directory multiple hidden>
 <input id="pickOfflineJson" type="file" accept=".json,application/json" hidden>
 
 <aside class="sidebar">
@@ -228,7 +227,6 @@
         </div>
         <div class="table-actions">
           <button id="btnScanFiles" class="btn-primary">Scan PDF / Images</button>
-          <button id="btnScanFolder" class="btn-sec">Scan Folder</button>
           <button id="btnExportSel" class="btn-sec">Export Selected PDF</button>
           <button id="btnExportAll" class="btn-sec">Export All PDF</button>
           <button id="btnBatchSync" class="btn-sec">Batch Sync</button>
@@ -243,7 +241,7 @@
         <div class="zoom-box"><span>Zoom</span><input id="zoomSlider" type="range" min="60" max="200" value="100"></div>
       </div>
       <div id="previewCanvas" class="preview-canvas">
-        <div class="preview-empty">কোনো খাতা সিলেক্ট করা হয়নি।<br><br><b>Scan PDF / Images</b> বা <b>Scan Folder</b> চাপুন, তারপর তালিকার যেকোনো রো-তে ক্লিক করলে এখানে মার্কড উত্তরপত্র দেখা যাবে।</div>
+        <div class="preview-empty">কোনো খাতা সিলেক্ট করা হয়নি।<br><br><b>Scan PDF / Images</b> বাটনে চাপুন, তারপর তালিকার যেকোনো রো-তে ক্লিক করলে এখানে মার্কড উত্তরপত্র দেখা যাবে।</div>
       </div>
       <div class="quick-edit">
         <div class="quick-edit-title">
@@ -497,72 +495,75 @@ $('#btnTestGas').addEventListener('click', async () => {
   toast(res.message, !res.ok);
 });
 
-// Native File & Folder Upload to Localhost Streaming Worker (1 file at a time — zero RAM spike!)
-let uploadStop = false;
+// Real-time 1-by-1 Streaming Scan with smooth per-page Progress Bar
 async function handleSelectedFiles(fileList) {
   const validExts = ['.jpg', '.jpeg', '.png', '.pdf'];
   const files = [...fileList].filter(f => validExts.some(ext => f.name.toLowerCase().endsWith(ext)));
   if (!files.length) return toast('কোনো JPG, PNG বা PDF ফাইল সিলেক্ট করা হয়নি', true);
 
   await pushSyncSettings();
-  uploadStop = false;
   $('#progWrap').classList.add('show');
+  $('#progFill').style.width = '2%';
+  $('#progText').textContent = `ফাইল প্রস্তুত হচ্ছে (0/${files.length})...`;
 
   for (let i = 0; i < files.length; i++) {
-    if (uploadStop) break;
     const f = files[i];
-    $('#progText').textContent = `প্রসেস হচ্ছে: ${i + 1}/${files.length} — ${f.name}`;
-    $('#progFill').style.width = `${Math.round(((i + 0.3) / files.length) * 100)}%`;
-
-    const r = await fetch('/api/scan/upload?filename=' + encodeURIComponent(f.name), {
-      method: 'POST',
-      body: f
-    });
-    const data = await r.json();
-    if (data.error) {
-      toast(data.error, true);
-    } else if (data.added) {
-      data.added.forEach(item => {
-        const idx = state.results.length;
-        state.results.push(item);
-        checkedSet.add(idx);
-      });
-      lastResultCount = state.results.length;
-      renderTable();
-      if (state.selectedIdx === -1 && state.results.length) selectRow(0);
-    }
-    $('#progFill').style.width = `${Math.round(((i + 1) / files.length) * 100)}%`;
+    $('#progText').textContent = `ফাইল লোড হচ্ছে: ${i + 1}/${files.length} — ${f.name}`;
+    const r = await fetch('/api/scan/stage?filename=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+    const d = await r.json();
+    if (d.error) return toast(d.error, true);
   }
 
-  $('#progWrap').classList.remove('show');
-  toast(`স্ক্যান সম্পন্ন — মোট ${files.length}টি ফাইল প্রসেস হয়েছে`);
-
-  if ($('#chkAutoSync').checked) {
-    runBatchSync();
+  const startRes = await apiPost('/api/scan/start');
+  if (startRes.error) {
+    $('#progWrap').classList.remove('show');
+    return toast(startRes.error, true);
   }
+  $('#progText').textContent = `স্ক্যান শুরু হচ্ছে: 0/${startRes.total || files.length}`;
+  startPolling();
 }
 
 $('#btnScanFiles').addEventListener('click', () => $('#pickScanFiles').click());
-$('#btnScanFolder').addEventListener('click', () => $('#pickScanFolder').click());
 $('#pickScanFiles').addEventListener('change', e => { const fl = e.target.files; handleSelectedFiles(fl); e.target.value = ''; });
-$('#pickScanFolder').addEventListener('change', e => { const fl = e.target.files; handleSelectedFiles(fl); e.target.value = ''; });
-$('#btnStopScan').addEventListener('click', () => { uploadStop = true; toast('স্ক্যান থামানো হয়েছে'); });
+$('#btnStopScan').addEventListener('click', async () => {
+  await apiPost('/api/scan/stop');
+  toast('স্ক্যান থামানো হচ্ছে...');
+});
 
 function startPolling() {
   if (pollTimer) return;
   pollTimer = setInterval(async () => {
     try {
       const st = await apiGet('/api/results');
-      state.results = st.results || [];
+      const incoming = st.results || [];
+      const prevLen = lastResultCount;
+      state.results = incoming;
+      for (let i = prevLen; i < incoming.length; i++) checkedSet.add(i);
+      lastResultCount = incoming.length;
+
+      if (st.scanning) {
+        $('#progWrap').classList.add('show');
+        const tot = Math.max(1, st.total || 1);
+        const pct = Math.min(100, Math.round(((st.done || 0) / tot) * 100));
+        $('#progFill').style.width = pct + '%';
+        $('#progText').textContent = `স্ক্যান হচ্ছে: ${st.done || 0}/${tot} (${pct}%) — ${st.label || ''}`;
+      } else {
+        $('#progWrap').classList.remove('show');
+      }
+
       if (st.notice) toast(st.notice, !!st.notice_err);
       renderTable();
-      if (state.selectedIdx >= 0 && state.selectedIdx < state.results.length) showPreview(state.selectedIdx);
-      if (!st.syncing) {
+      if (state.selectedIdx === -1 && state.results.length) selectRow(0);
+      else if (state.selectedIdx >= 0 && state.selectedIdx < state.results.length && prevLen !== incoming.length) {
+        showPreview(state.selectedIdx);
+      }
+
+      if (!st.scanning && !st.syncing) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
     } catch (_) {}
-  }, 600);
+  }, 350);
 }
 
 function renderTable() {

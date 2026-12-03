@@ -371,7 +371,7 @@ def process_image_to_disk(
         (15, 35),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.9,
-        (0, 0, 0),
+        (190, 70, 10),  # Crisp royal blue (RGB #0A46BE)
         2,
         cv2.LINE_AA,
     )
